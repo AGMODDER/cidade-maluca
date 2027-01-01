@@ -1,0 +1,8 @@
+.godot/
+saida/
+# baixados à parte
+ferramentas/godot/
+ferramentas/jdk-17/
+# refeito por ferramentas/exporta.sh
+objetos/malhas.res
+passeio.txt

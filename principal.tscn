@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://principal.gd" id="1"]
+[ext_resource type="PackedScene" path="res://cidade/cidade.scn" id="2"]
+[ext_resource type="PackedScene" path="res://veiculos/drone.tscn" id="3"]
+[ext_resource type="Script" path="res://veiculos/camera.gd" id="4"]
+[ext_resource type="Script" path="res://tela/controles.gd" id="5"]
+[ext_resource type="Script" path="res://sons/som.gd" id="6"]
+[ext_resource type="Script" path="res://efeitos/efeitos.gd" id="7"]
+[ext_resource type="Script" path="res://brincadeiras/lugares.gd" id="8"]
+[ext_resource type="Script" path="res://brincadeiras/baloes_do_ceu.gd" id="9"]
+[ext_resource type="Script" path="res://brincadeiras/chuva_maluca.gd" id="10"]
+
+[ext_resource type="PackedScene" path="res://veiculos/carro.tscn" id="11"]
+
+[ext_resource type="PackedScene" path="res://veiculos/moto.tscn" id="12"]
+
+[ext_resource type="Script" path="res://herois/herois.gd" id="13"]
+
+[ext_resource type="Script" path="res://cidade/transito.gd" id="14"]
+
+[ext_resource type="Script" path="res://brincadeiras/passageiro.gd" id="15"]
+
+[ext_resource type="Script" path="res://tela/adulto.gd" id="16"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ceu_cor"]
+sky_top_color = Color(0.3, 0.58, 0.92, 1)
+sky_horizon_color = Color(0.77, 0.88, 0.96, 1)
+ground_bottom_color = Color(0.77, 0.88, 0.96, 1)
+ground_horizon_color = Color(0.77, 0.88, 0.96, 1)
+
+[sub_resource type="Sky" id="ceu"]
+sky_material = SubResource("ceu_cor")
+radiance_size = 1
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 2
+sky = SubResource("ceu")
+ambient_light_source = 2
+reflected_light_source = 1
+ambient_light_color = Color(0.8, 0.87, 0.96, 1)
+ambient_light_energy = 0.75
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.77, 0.88, 0.96, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 500.0
+fog_depth_end = 3500.0
+
+[node name="Principal" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 0.95, 0.84, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 220.0
+
+[node name="Cidade" parent="." instance=ExtResource("2")]
+
+[node name="Som" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="Efeitos" type="Node3D" parent="."]
+script = ExtResource("7")
+
+[node name="Lugares" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Baloes" type="Node3D" parent="."]
+script = ExtResource("9")
+
+[node name="Chuva" type="Node3D" parent="."]
+script = ExtResource("10")
+
+[node name="Herois" type="Node3D" parent="."]
+script = ExtResource("13")
+
+[node name="Transito" type="Node3D" parent="."]
+script = ExtResource("14")
+
+[node name="Passageiro" type="Node3D" parent="."]
+script = ExtResource("15")
+
+[node name="Drone" parent="." instance=ExtResource("3")]
+
+[node name="Carro" parent="." instance=ExtResource("11")]
+
+[node name="Moto" parent="." instance=ExtResource("12")]
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 65.0
+near = 0.3
+far = 4000.0
+script = ExtResource("4")
+
+[node name="Tela" type="CanvasLayer" parent="."]
+
+[node name="Controles" type="Control" parent="Tela"]
+layout_mode = 3
+anchors_preset = 15
+script = ExtResource("5")
+
+[node name="Adulto" type="Control" parent="Tela"]
+layout_mode = 3
+anchors_preset = 15
+script = ExtResource("16")
