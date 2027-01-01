@@ -24,8 +24,8 @@ A graça é fazer algo e ver o que acontece: voar alto, bater, explodir, derruba
 4. O drone voa. Carro e moto têm controle de veículo de chão: aceleram, freiam, dão ré e fazem curva. Não andam de lado.
 5. O analógico não segue o dedo.
 6. Ele não pode precisar virar a câmera.
-7. Bateu forte, explodiu e voltou logo, sem perder nada.
-8. Corrida e tiro entram no jogo. O tiro sai sozinho; ele só aponta.
+7. Bateu forte com o foguete ligado, explodiu e voltou logo, sem perder nada. Sem o foguete só quica, e o veículo desvia sozinho da parede: explodir toda hora atrapalhava (01/01/2027).
+8. Corrida e tiro entram no jogo. O tiro sai só quando ele aperta o botão, e a mira é sozinha (mudado em 01/01/2027; antes saía sozinho o tempo todo).
 9. O tiro muda com o herói: Homem-Aranha joga teia, Thor joga o martelo e o raio.
 10. Adversários nem burros demais nem muito difíceis.
 11. Botões sempre com ícone, nunca com texto. Nada com cara de Google (Material Design).
@@ -103,8 +103,8 @@ Um polegar dirige. Nada exige dois dedos ao mesmo tempo. Nada exige gesto na câ
 - **Botões de trocar veículo** em cima à esquerda, um por veículo. Um toque troca na hora.
 - **Botão de trocar herói** ao lado dele. Abre os desenhos dos heróis.
 - **Turbo** embaixo à direita: dura 3 s e recarrega em 1 s.
-- **O tiro é automático:** sai sozinho quando há alvo à frente. Não tem botão.
-- Botões com pelo menos 2 cm. Calcular pela densidade da tela, não em pixels fixos.
+- **Botão de tiro** (mira vermelha) acima do turbo: segurar atira e mira sozinho; soltou, parou. Sem alvo, o tiro vai reto.
+- Botões medidos pela densidade da tela, entre 17% e 19% da altura: uns 2 cm no tablet e 1,2 cm no S23. Com 2 cm no S23 ficavam grandes demais (usuário, 01/01/2027).
 - Câmera atrás e acima, suave, sem atravessar parede, sem tremor e sem borrão.
 
 ### Cada um (valores iniciais, ajustar jogando)
@@ -133,7 +133,7 @@ Mudado em 01/01/2027 pelas decisões 15 e 16:
 
 ## 7. Bater e explodir
 - **Batida fraca:** quica e faz um som engraçado.
-- **Batida forte (começar em 12 m/s):** explode na hora. Peças voam e o que está perto reage: caixas caem, balões estouram, carros pulam.
+- **Batida forte com o foguete ligado (12 m/s ou mais):** explode na hora. Sem foguete, só quica. Peças voam e o que está perto reage: caixas caem, balões estouram, carros pulam.
 - **Volta em 1 segundo**, perto de onde bateu, num lugar livre e virado para um caminho aberto. Protegido por 1 segundo, para não explodir de novo.
 - **Explosões variadas:** fogo de brinquedo, confete, estrelas e peças coloridas. Não repetir a mesma duas vezes seguidas.
 - Sem barra de vida, contador ou tela de fim. Sem pessoas nem bichos atingidos.
@@ -283,6 +283,7 @@ Está em `/home/amintas/Projetos/Jogos/feelfpv/pesquisa/`. Ela traz um prompt fi
 - [x] 3. Bum (01/01/2027): `veiculos/veiculo.gd` (bater, explodir e voltar; carro e moto herdam dele), `efeitos/`, `objetos/`, `brincadeiras/` e `sons/`. O início agora olha para a avenida livre, com um objeto de cada na frente e o botão da chuva num telhado ao fundo. No tablet, batendo de propósito, 60 fps; quase sempre 16,7 ms, com alguns quadros de 18 a 32 ms. `principal.gd` mostra tudo escondido na abertura: sem isso a primeira explosão travava 130 ms. Testes: `ferramentas/testa_bum.gd` (computador, com janela) e `ferramentas/joga.sh` (aparelho). Não testado: volume e graça dos sons no ouvido, chuva maluca no tablet, S23, jogo longo e com a criança.
 - [x] 4. Carro (01/01/2027): `veiculos/carro.gd`, troca na hora em `principal.gd`, velocidade em `veiculos/camera.gd`, e piano, lava-rápido, tinta, futebol e boliche em `brincadeiras/`, um em cada rua que sai do cruzamento do início. Analógico mais longe da borda de baixo e ré do drone de 30 para 60 km/h, a pedido. No tablet, dirigindo, trocando no ar e mergulhando de 230 m, 60 fps (pior quadro de 18 ms depois de abrir). Testes: `ferramentas/testa.sh` roda todos no computador; `ferramentas/joga.sh` no aparelho. Não testado: sons no ouvido, as 5 brincadeiras no tablet, S23, jogo longo e com a criança. Ainda sem som de motor.
 - [x] 5. Moto (01/01/2027): `veiculos/moto.gd` (herda do carro; fica de pé sozinha, deita na curva, empina no chão e dá mortal no ar), rampas em `objetos/fabrica.gd`, e salto gigante, gira-gira e túnel-canhão em `brincadeiras/`. Os três veículos entram no gira-gira e no túnel; na torre, o disco leva carro e moto, e o drone voa. No tablet, as 8 brincadeiras de rua e a chuva, uma por uma, a 60 fps, sem nenhum quadro acima de 17,5 ms; na abertura ainda há um tranco de cerca de 150 ms. Testes: `ferramentas/testa.sh` (computador), `ferramentas/passeia.sh` (mede cada brincadeira no aparelho). Não testado: sons no ouvido, S23, jogo longo e **com a criança**. Ainda sem som de motor.
-- [x] 6. Heróis e tiro (01/01/2027): `herois/` com os 9 heróis nos três veículos (o plano pedia 2), tiro automático, e pega-robô, robô comilão, bombeiro e bola de demolição em `brincadeiras/`. O jogo começa com o Homem-Aranha. No tablet, a 60 fps. Herói só atira em objetos com o veículo andando: parado, o Aranha puxava a rua toda antes de ele brincar. Teste: `ferramentas/testa_heroi.gd`. Não testado: com a criança.
+- [x] 6. Heróis e tiro (01/01/2027): `herois/` com os 9 heróis nos três veículos (o plano pedia 2), tiro automático, e pega-robô, robô comilão, bombeiro e bola de demolição em `brincadeiras/`. O jogo começa com o Homem-Aranha. No tablet, a 60 fps. Teste: `ferramentas/testa_heroi.gd`. Não testado: com a criança.
 - [x] 7. Corrida e lugares (01/01/2027): cidade viva em `cidade/transito.gd` (11 carros, 4 motos, 6 drones e um avião; param para ele) e quatro corridas em `brincadeiras/corrida.gd` (drone, carro, moto e maluca, em que o obstáculo pede a troca). Mais passageiro, trem, solta lá de cima e foguete da Lua. Nos primeiros 40 s o trânsito não entra na rua do início, para não derrubar os objetos antes dele. No tablet, as 4 corridas chegam ao fim a 60 fps; a maluca teve 8 quadros lentos (pior de 61 ms) e a Lua 7 (até 22 ms). A de carro, em 3 medições, foi limpa em 2 e teve 168 quadros lentos (pior de 42 ms) em uma, com o tablet quente; causa não confirmada. Teste: `ferramentas/testa_lugares.gd`. Não testado: com a criança.
 - [x] 8. Acabamento (01/01/2027): motor dos três veículos, menu de adulto e cidade dormindo em `tela/adulto.gd`, capa e ícone em `capa/` (refazer com `ferramentas/capa.gd`; as 4 opções ficam em `saida/capas/`). **Capa provisória: opção 1, falta ele escolher.** Todos os lugares são montados na abertura, atrás da capa: montar na chegada travava 140 ms. A exportação guarda os desenhos prontos em `objetos/malhas.res` (`ferramentas/guarda_malhas.gd`, chamado por `exporta.sh`), e a abertura no tablet caiu de 17 para 9 s. `ferramentas/testa.sh` roda os 10 testes em três levas (~5 min). `passeia.sh instala CorridaDrone` mede só o que for citado. Não testado: sons no ouvido, S23, jogo longo no tablet, a noite no tablet e com a criança. Depois daqui: arrumar pelo que o menino mais gostar.
+- [x] Ajustes depois do primeiro uso no S23 (01/01/2027): botões menores no celular, capa larga que não corta (`ferramentas/capa.gd`, 1760x800), explosão só com foguete, desvio automático de parede (`_desvia` em `veiculos/veiculo.gd`) e botão de tiro. Testes: `ferramentas/testa.sh`, 10 de 10. Não testado: no S23 e com a criança.

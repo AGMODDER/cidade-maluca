@@ -44,6 +44,7 @@ func _ready() -> void:
 			var ms := get_process_delta_time() * 1000.0
 			pior = maxf(pior, ms)
 			lentos += int(ms > 17.5)
+			c._tiro = v[3] != "" or v[0] in ["PegaRobo", "Bombeiro"]  # mede com tiro também
 			n += 1
 		print("MEDIDA %s: %d quadros, %d acima de 17,5 ms, pior %.1f ms, calculo %.1f ms%s" % [v[0], n, lentos, pior, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, " chegou" if b is Corrida and b.chegadas else ""])
 	c.direcao = Vector2.ZERO

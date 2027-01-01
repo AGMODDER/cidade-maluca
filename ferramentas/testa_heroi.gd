@@ -47,7 +47,7 @@ func _tiro() -> void:
 			await passa(0.1)
 			jogo.heroi(nome)
 			var n := h.acertos
-			h._andou = h._relogio
+			aperta("tiro")
 			for k in 90:
 				await physics_frame
 				if h.acertos > n:
@@ -70,18 +70,25 @@ func _tiro() -> void:
 	var n := h.acertos
 	await poe(lava.to_global(Vector3(18, 1.3, 0)), lava.to_global(Vector3(60, 1.3, 0)))
 	await passa(1.5)
-	ok(h.acertos == n, "sem herói não atira nos objetos")
 	jogo.heroi("aranha")
 	var cx := Fabrica.cria("caixas", RandomNumberGenerator.new())
 	for o: Objeto in cx:
 		o.position += lava.to_global(Vector3(34, 0, 0))
 		jogo.add_child(o)
-	await passa(2)
-	ok(h.acertos == n, "parado não atira nos objetos")
-	anda(Vector2(0, -0.5))
+	anda(Vector2(0, -0.3))
 	await passa(1.5)
 	solta()
-	ok(h.acertos > n, "andando atira")
+	ok(h.acertos == n and h._tiros.is_empty(), "sem o botão não atira")
+	await poe(lava.to_global(Vector3(18, 1.3, 0)), lava.to_global(Vector3(60, 1.3, 0)))
+	aperta("tiro")
+	await passa(1.5)
+	ok(h.acertos == n + 1, "um toque, um tiro, mirando sozinho", h.acertos - n)
+	await poe(Vector3(-472.7, 250, -180.9), Vector3(-430, 250, 132))
+	aperta("tiro")
+	await passa(0.1)
+	ok(h._tiros.size() == 1, "sem alvo atira reto")
+	await passa(2)
+	ok(h._tiros.is_empty(), "e o tiro some")
 	for o: Objeto in cx:
 		o.queue_free()
 	jogo.heroi("")
@@ -94,8 +101,10 @@ func _tiro() -> void:
 		if par[0] == "drone":
 			await foto("h20_robos")
 		n = r.pegos
+		toque(5, c.botoes.tiro.get_center(), true)
 		await passa(3.5)
-		ok(r.pegos > n and not d.explodido, "pega-robô parado, só apontando: %s %s" % par, r.pegos - n)
+		toque(5, Vector2.ZERO, false)
+		ok(r.pegos > n and not d.explodido, "pega-robô parado, segurando o botão: %s %s" % par, r.pegos - n)
 		await foto("h21_robos_" + par[0])
 	await passa(5)
 	ok(r.robos.any(func(a): return a.vivo), "os robôs voltam")
@@ -143,6 +152,7 @@ func _lugares_novos() -> void:
 	usa("moto")
 	await perto("Bombeiro", -46)
 	await foto("i4_fogo")
+	toque(5, c.botoes.tiro.get_center(), true)
 	anda(Vector2(0, -0.25))
 	await passa(1.6)
 	await foto("i5_agua")
@@ -151,6 +161,7 @@ func _lugares_novos() -> void:
 		if b.onde().x > 30:
 			break
 	solta()
+	toque(5, Vector2.ZERO, false)
 	ok(b.apagou >= 4, "apagou fogueiras andando", b.apagou)
 	ok(b.viraram.size() == 3, "viraram coisas diferentes", b.viraram.keys())
 	await poe(b.to_global(Vector3(40, 1.2, 0)), b.to_global(Vector3(0, 1.2, 0)))

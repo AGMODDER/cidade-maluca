@@ -1,6 +1,7 @@
 extends SceneTree
+# A tela vai de 16:10 (tablet) a 19,5:9 (celular): a foto é larga, e o que importa fica no meio, na parte 16:10.
 # Fotografa as 4 opções de capa dentro da própria cidade, em saida/capas/, e o ícone.
-#   Godot... --path . --resolution 1600x1000 --script ferramentas/capa.gd
+#   Godot... --path . --resolution 1760x800 --script ferramentas/capa.gd
 var jogo: Node
 var cam := Camera3D.new()
 var palco: Node3D

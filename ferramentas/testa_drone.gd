@@ -17,6 +17,7 @@ func _initialize() -> void:
 	await process_frame
 	jogo.heroi("")  # o tiro sozinho mexeria nos objetos das outras medidas
 	RenderingServer.render_loop_enabled = false  # só desenha nas fotos: muito mais rápido
+	_tamanho()
 	await chao()
 	await _voo()
 	print("DRONE OK" if erros == 0 else "DRONE COM %d ERROS" % erros)
@@ -32,6 +33,18 @@ func _analogico() -> void:
 	ok(Controles.valor(Vector2(10, 0), 100) == Vector2.ZERO, "zona morta de 15%")
 	ok(is_equal_approx(Controles.valor(Vector2(0, -50), 100).y, 1.0), "metade do arrasto é tudo")
 	ok(is_equal_approx(Controles.valor(Vector2(0, -900), 100).y, 1.0), "dedo fora do círculo continua valendo")
+
+
+func _tamanho() -> void:
+	var era := c.dpi
+	var alto := c.get_viewport_rect().size.y
+	# densidade que dá a esta janela o mesmo tamanho em centímetros da tela de cada aparelho
+	for a in [["tablet", 320.0, 1800.0, 0.17], ["S23", 480.0, 1080.0, 0.19]]:
+		c.dpi = roundi(a[1] * root.size.y / a[2])
+		c._arruma()
+		ok(absf(c.botoes.subir.size.y / alto - a[3]) < 0.002, "tamanho do botão no " + a[0], c.botoes.subir.size.y / alto)
+	c.dpi = era
+	c._arruma()
 
 
 func chao() -> void:

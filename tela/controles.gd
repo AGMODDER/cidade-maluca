@@ -58,7 +58,9 @@ var chama := "":
 			queue_redraw()
 var _buzina := false
 var _empina := false
+var _tiro := false
 
+var dpi := DisplayServer.screen_get_dpi()  # o teste finge outro aparelho
 var centro := Vector2.ZERO
 var raio := 0.0
 var botoes := {}  # nome -> Rect2
@@ -74,10 +76,10 @@ func _ready() -> void:
 
 func _arruma() -> void:
 	var tela := get_viewport_rect().size
-	var cm := DisplayServer.screen_get_dpi() / 2.54 * tela.y / get_window().size.y
-	# em tela pequena de computador o centímetro não serve; o limite é uma parte da altura
-	raio = clampf(1.5 * cm, tela.y * 0.13, tela.y * 0.22)
-	var lado := clampf(2.1 * cm, tela.y * 0.17, tela.y * 0.3)
+	var cm := dpi / 2.54 * tela.y / get_window().size.y
+	# o limite é uma parte da altura: no celular, botão de 2 cm cobria o jogo
+	raio = clampf(1.5 * cm, tela.y * 0.13, tela.y * 0.17)
+	var lado := clampf(2.1 * cm, tela.y * 0.17, tela.y * 0.19)
 	var borda := lado * 0.3
 	# longe da borda de baixo: o polegar precisa de espaço para puxar para trás
 	centro = Vector2(borda * 2.0 + raio, tela.y - borda * 2.8 - raio)
@@ -85,6 +87,7 @@ func _arruma() -> void:
 	var grande := lado * 1.2
 	botoes = {"turbo": Rect2(canto - Vector2(grande, grande), Vector2(grande, grande))}
 	var ao_lado := canto - Vector2(grande + borda + lado, lado)
+	botoes.tiro = Rect2(canto - Vector2((grande + lado) / 2, grande + borda * 0.7 + lado), Vector2(lado, lado))
 	if veiculo == "drone":
 		botoes.descer = Rect2(ao_lado, Vector2(lado, lado))
 		botoes.subir = Rect2(ao_lado - Vector2(0, lado + borda * 0.7), Vector2(lado, lado))
@@ -115,6 +118,8 @@ func _input(e: InputEvent) -> void:
 				_buzina = true
 			elif _dedos[e.index] == "empinar":
 				_empina = true
+			elif _dedos[e.index] == "tiro":
+				_tiro = true
 			elif _dedos[e.index] == "herois":
 				menu = not menu
 			elif _dedos[e.index].begins_with("h_"):
@@ -178,6 +183,13 @@ func pediu_buzina() -> bool:
 	return p
 
 
+## Verdadeiro enquanto o dedo está no botão; um toque rápido vale um tiro.
+func quer_atirar() -> bool:
+	var p := _tiro
+	_tiro = false
+	return p or _dedos.values().has("tiro")
+
+
 func pediu_empinar() -> bool:
 	var p := _empina
 	_empina = false
@@ -218,7 +230,7 @@ func _botao(nome: String, r: Rect2) -> void:
 	if nome.begins_with("h_") or nome == "herois":
 		_botao_heroi(nome, r, apertado)
 		return
-	var cor: Color = {"subir": VERDE, "descer": AZUL, "turbo": LARANJA, "buzina": Color("ffc928"), "drone": Color("5bb8f5"), "carro": Color("5bb8f5"), "moto": Color("5bb8f5"), "empinar": VERDE}[nome]
+	var cor: Color = {"subir": VERDE, "descer": AZUL, "turbo": LARANJA, "buzina": Color("ffc928"), "drone": Color("5bb8f5"), "carro": Color("5bb8f5"), "moto": Color("5bb8f5"), "empinar": VERDE, "tiro": Color("e5322d")}[nome]
 	if nome == "turbo" and turbo_carga < 1.0:
 		cor = cor.lerp(Color(0.55, 0.58, 0.64), 0.75)
 	if nome == veiculo:
@@ -237,6 +249,8 @@ func _botao(nome: String, r: Rect2) -> void:
 	var c := cara.get_center()
 	if nome == "turbo":
 		_foguete(c, l * 0.36)
+	elif nome == "tiro":
+		_mira(c, l * 0.3)
 	elif nome == "buzina":
 		_corneta(c, l * 0.36)
 	elif nome == "carro":
@@ -293,6 +307,14 @@ func _foguete(c: Vector2, t: float) -> void:
 	draw_colored_polygon(giro * PackedVector2Array([Vector2(-0.24, 0.55) * t, Vector2(0.24, 0.55) * t, Vector2(0, 1.15) * t]), Color("ffe14a"))
 	draw_colored_polygon(giro * corpo, Color.WHITE)
 	draw_circle(giro * Vector2(0, -0.28 * t), t * 0.17, AZUL, true, -1, true)
+
+
+func _mira(c: Vector2, t: float) -> void:
+	draw_arc(c, t * 0.75, 0, TAU, 32, Color.WHITE, t * 0.22, true)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2)
+		draw_line(c + d * t * 0.5, c + d * t * 1.15, Color.WHITE, t * 0.22)
+	draw_circle(c, t * 0.17, Color.WHITE, true, -1, true)
 
 
 func _corneta(c: Vector2, t: float) -> void:

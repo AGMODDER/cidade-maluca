@@ -67,14 +67,38 @@ func _voo() -> void:
 	ok(nomes.size() == 10, "os 10 objetos cabem na frente do início", nomes.keys())
 	ok(lug.lugares.size() > 200, "lugares na cidade", lug.lugares.size())
 
-	# 3. batida forte explode, volta em 1 s, longe da parede e virado para espaço aberto
+	# 3. sem foguete ele nunca explode e sai sozinho da parede
+	var explodiu := 0
+	var preso := 0
+	for k in 12:
+		await poe(RUA + Vector3.UP * 20, RUA + Vector3.UP * 20 + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12))
+		d.protegido = 0.0
+		toque(0, c.centro - Vector2(0, c.raio), true)
+		var marco := d.global_position
+		var parado := 0
+		for i in 420:
+			await physics_frame
+			explodiu += int(d.explodido)
+			parado += 1
+			if d.global_position.distance_to(marco) > 6.0:
+				marco = d.global_position
+				parado = 0
+			preso = maxi(preso, parado)
+		toque(0, Vector2.ZERO, false)
+	ok(explodiu == 0, "sem foguete não explode", explodiu)
+	ok(preso < 150, "sai sozinho da parede; maior tempo parado, s", preso / 60.0)
+
+	# com foguete, batida forte explode, volta em 1 s, longe da parede e virado para espaço aberto
 	var tempos: Array[float] = []
 	var ruins := 0
 	var seguidas := 0
 	for k in 12:
 		await poe(RUA + Vector3.UP * 20, RUA + Vector3.UP * 20 + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12))
 		d.protegido = 0.0
+		d.recarga = 0.0
 		toque(0, c.centro - Vector2(0, c.raio), true)
+		toque(1, c.botoes.turbo.get_center(), true)
+		toque(1, Vector2.ZERO, false)
 		var n := 0
 		while not d.explodido and n < 300:
 			await physics_frame
@@ -97,7 +121,9 @@ func _voo() -> void:
 		if k == 0:
 			await passa(0.3)
 			await foto("b4_voltou")
+		d.turbo = 1.0
 		d.bateu(f * 40.0, -f)
+		d.turbo = 0.0
 		seguidas += int(d.explodido)
 	ok(tempos.size() >= 5, "batida forte explode", tempos.size())
 	ok(tempos.all(func(x): return x < 1.15), "volta em 1 segundo", tempos.max())

@@ -1,6 +1,6 @@
 class_name Herois
 extends Node3D
-# Cores e tiros dos heróis. O tiro sai sozinho quando há alvo à frente: robôs e fogueiras; com herói, também os objetos da rua.
+# Cores e tiros dos heróis. Só atira com o botão; a mira é sozinha: robôs e fogueiras primeiro, depois os objetos da rua.
 
 const ICONES := preload("res://herois/icones.png")
 # a ordem é a dos desenhos em icones.png
@@ -17,7 +17,7 @@ const LISTA := {
 }
 const LONGE := 58.0
 const LONGE_COISA := 42.0
-const MIRA := 0.86  # cosseno: uns 30 graus para cada lado, ele só aponta mais ou menos
+const MIRA := 0.6  # cosseno: uns 50 graus para cada lado, ele só aponta mais ou menos
 const RAPIDEZ := 62.0
 
 static var heroi := ""
@@ -26,8 +26,6 @@ static var _adesivos := {}
 var alvo: Veiculo
 var acertos := 0
 var _espera := 0.0
-var _andou := -9.0  # quando ele andou pela última vez
-var _relogio := 0.0
 var _tiros: Array[Dictionary] = []
 var _ja := {}  # objeto -> até quando não atirar de novo
 var _fios: Array[Dictionary] = []
@@ -55,17 +53,11 @@ func _physics_process(delta: float) -> void:
 			instance_from_id(d.id).gravity_scale = 1.0
 	_depois = _depois.filter(func(d): return d.t > 0.0)
 	_espera -= delta
-	_relogio += delta
-	if alvo and Vector2(alvo.velocity.x, alvo.velocity.z).length() > 2.0:
-		_andou = _relogio
-	if alvo == null or alvo.explodido or _espera > 0.0:
+	if alvo == null or alvo.explodido or _espera > 0.0 or not alvo.controles.quer_atirar():
 		return
-	_espera = 0.1
 	var quem := _mira()
-	if quem == null:
-		return
 	atira(quem)
-	_espera = 0.14 if quem is Alvo and quem.agua else 0.5 if quem is Alvo else 1.0
+	_espera = 0.14 if quem is Alvo and quem.agua else 0.45
 
 
 ## O alvo mais perto do que está à frente e à vista; robô e fogueira antes dos objetos.
@@ -76,8 +68,7 @@ func _mira() -> Node3D:
 		if a.vivo and _serve(a, perto):
 			melhor = a
 			perto = a.global_position.distance_to(alvo.global_position)
-	# parado, não mexe nos objetos: senão puxa a rua toda antes de ele brincar
-	if melhor or heroi == "" or _relogio - _andou > 1.5:
+	if melhor:
 		return melhor
 	var agora := Time.get_ticks_msec()
 	perto = LONGE_COISA
@@ -100,6 +91,7 @@ func _serve(a: Node3D, perto: float) -> bool:
 	return alvo._ve(alvo.global_position + Vector3.UP * 0.6, a.global_position + Vector3.UP * 0.8)
 
 
+## Sem alvo (null), o tiro vai reto: o botão sempre faz alguma coisa.
 func atira(quem: Node3D) -> void:
 	var tipo := "agua" if quem is Alvo and quem.agua else heroi if heroi else "bola"
 	var no := MeshInstance3D.new()
@@ -107,8 +99,15 @@ func atira(quem: Node3D) -> void:
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(no)
 	no.global_position = alvo.global_position - alvo.global_basis.z * 1.6 + Vector3.UP * 0.5
-	no.look_at(quem.global_position + Vector3.UP * 0.5)
-	_tiros.append({no = no, id = quem.get_instance_id(), tipo = tipo, saltos = 2, volta = false, tempo = 0.0})
+	var fim := no.global_position - alvo.global_basis.z * LONGE_COISA
+	if quem:
+		fim = quem.global_position + Vector3.UP * 0.5
+	else:
+		var parede := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(alvo.global_position, fim, 1))
+		if parede:
+			fim = parede.position
+	no.look_at(fim)
+	_tiros.append({no = no, id = quem.get_instance_id() if quem else 0, fim = fim, tipo = tipo, saltos = 2, volta = false, tempo = 0.0})
 	if tipo == "aranha":
 		_fio(no, Color.WHITE, 0.9)
 	Som.toca({"agua": "agua", "thor": "mola", "capitao": "lata", "hulk": "boom"}.get(tipo, "plop"), no.global_position, -12.0, randf_range(1.1, 1.4))
@@ -121,6 +120,8 @@ func _voa(delta: float) -> void:
 		var ate := Vector3.ZERO
 		if t.volta:
 			ate = alvo.global_position
+		elif t.id == 0:
+			ate = t.fim
 		elif is_instance_id_valid(t.id):
 			ate = (instance_from_id(t.id) as Node3D).global_position + Vector3.UP * (0.8 if instance_from_id(t.id) is Alvo else 0.0)
 		else:
@@ -145,10 +146,13 @@ func _voa(delta: float) -> void:
 
 
 func _acerta(t: Dictionary) -> void:
-	var quem: Node3D = instance_from_id(t.id)
-	var onde := quem.global_position
 	t.volta = true
 	t.tempo = 0.0
+	if t.id == 0:
+		Efeitos.estrelas(t.fim, 8)
+		return
+	var quem: Node3D = instance_from_id(t.id)
+	var onde := quem.global_position
 	if quem is Alvo:
 		if not quem.vivo:
 			return

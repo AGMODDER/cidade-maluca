@@ -3,7 +3,7 @@ extends CharacterBody3D
 # O que drone, carro e moto têm em comum: foguete, encostar nas coisas, explodir e voltar logo, fantasias e a troca.
 
 const KMH := 1.0 / 3.6
-const FORTE := 12.0  # m/s contra a parede; a partir daqui explode
+const FORTE := 12.0  # m/s contra a parede; com o foguete ligado, a partir daqui explode
 const VOLTA := 1.0
 const PROTEGIDO := 1.0
 const RASTRO := 30  # lugares guardados, um a cada 0,1 s
@@ -94,6 +94,7 @@ func pode_andar(delta: float) -> bool:
 			_rastro.pop_front()
 	_encosta()
 	_cuida_turbo(delta)
+	_desvia(delta)
 	return true
 
 
@@ -113,14 +114,35 @@ func _cuida_turbo(delta: float) -> void:
 	controles.turbo_carga = 0.0 if turbo > 0.0 else 1.0 - maxf(recarga, 0.0) / TURBO_RECARGA
 
 
-## Trata a batida na parede: fraca quica, forte explode.
+## Parede chegando: vira sozinho para o lado mais livre. Com o foguete não ajuda, para ele poder explodir quando quiser.
+func _desvia(delta: float) -> void:
+	if turbo > 0.0 or controles.direcao.length() < 0.1 or controles.direcao.y < -0.5:
+		return
+	var frente := -global_basis.z
+	var longe := maxf(velocity.dot(frente), 0.0) * 0.9 + 4.0
+	var de := global_position + Vector3.UP * 0.5
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + frente * longe, 1))
+	# ladeira e rampa não são parede
+	if r.is_empty() or absf(r.normal.y) > 0.5:
+		return
+	# o lado que ele já escolheu no analógico pesa mais
+	var lado := _livre_ate(de, frente.rotated(Vector3.UP, 0.7)) - _livre_ate(de, frente.rotated(Vector3.UP, -0.7)) - controles.direcao.x * 30.0
+	rotation.y += (1.0 if lado >= 0.0 else -1.0) * 3.2 * (1.0 - de.distance_to(r.position) / longe) * delta
+
+
+func _livre_ate(de: Vector3, rumo: Vector3) -> float:
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + rumo * 40.0, 1))
+	return de.distance_to(r.position) if r else 40.0
+
+
+## Trata a batida na parede: só explode com o foguete ligado; sem ele, quica.
 func bateu(antes: Vector3, normal: Vector3) -> void:
 	var forca := -antes.dot(normal)
-	if forca >= FORTE and protegido <= 0.0:
+	if forca >= FORTE and turbo > 0.0 and protegido <= 0.0:
 		explode()
 	elif forca > 3.0:
 		# raspou: só a parte contra a parede volta, o resto segue
-		velocity = antes.slide(normal) + normal * forca * 0.4
+		velocity = antes.slide(normal) + normal * minf(forca * 0.4, 6.0)
 		Som.toca("mola", global_position, -4.0)
 		Efeitos.estrelas(global_position - normal, 6)
 
