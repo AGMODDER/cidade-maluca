@@ -1,9 +1,9 @@
 extends Node
 # Só para medir: visita cada brincadeira e corre as 4 corridas sozinho, no aparelho. Liga com o arquivo passeio.txt, que ferramentas/passeia.sh põe só na versão de medir.
 
-const VOLTAS := [["Piano", "carro", -24, "aranha"], ["LavaRapido", "carro", -18, "hulk"], ["Tinta", "moto", -32, "capitao"], ["Futebol", "carro", -10, "et"], ["Boliche", "carro", -26, "ferro"],
-	["Salto", "moto", -30, "thor"], ["GiraGira", "moto", -12, ""], ["Tunel", "moto", -16, "batman"], ["PegaRobo", "carro", -38, "thor"], ["Comilao", "moto", 34, "flash"], ["Bombeiro", "moto", -46, ""],
-	["Demolicao", "carro", -26, ""], ["Trem", "moto", -34, ""], ["Solta", "carro", -32, "pantera"], ["Lua", "moto", -12, ""],
+const VOLTAS := [["Obra", "carro", -28, "aranha"], ["LavaRapido", "carro", -18, "hulk"], ["Surpresas", "moto", -30, "capitao"], ["Futebol", "carro", -10, "et"], ["Boliche", "carro", -26, "ferro"],
+	["Salto", "moto", -30, "thor"], ["Lixo", "moto", -30, ""], ["Sorvete", "carro", -30, ""], ["Bichinhos", "moto", -30, ""], ["Guincho", "carro", -30, ""], ["Tunel", "moto", -16, "batman"], ["PegaRobo", "carro", -38, "thor"], ["Comilao", "moto", 34, "flash"], ["Bombeiro", "moto", -46, ""],
+	["Demolicao", "carro", -26, ""], ["Trem", "moto", -34, ""], ["CamaElastica", "carro", -24, "pantera"], ["Lua", "moto", -12, ""],
 	["CorridaDrone", "drone", -14, ""], ["CorridaCarro", "carro", -14, ""], ["CorridaMoto", "moto", -14, "thor"], ["CorridaMaluca", "carro", -14, ""]]
 
 
@@ -22,7 +22,7 @@ func _ready() -> void:
 		j.heroi(v[3])
 		var b: Node3D = j.get_node(v[0])
 		if b is Corrida:
-			b._pode = true  # chega de repente, sem vir de longe
+			c.aceitou = v[0]
 		var d: Veiculo = j.atual
 		d.set_physics_process(false)
 		d.look_at_from_position(b.to_global(Vector3(v[2], 1.4, 0.01)), b.to_global(Vector3(v[2] + (9 if v[2] < 0 else -9), 1.4, 0)))
@@ -35,11 +35,11 @@ func _ready() -> void:
 		var pior := 0.0
 		var lentos := 0
 		var n := 0
-		var fim := Time.get_ticks_msec() + int({"Salto": 9000, "Tunel": 6000, "Lua": 20000}.get(v[0], 5000))
+		var fim := Time.get_ticks_msec() + int({"Salto": 9000, "Tunel": 6000, "Lua": 25000, "CamaElastica": 14000}.get(v[0], 5000))
 		while (b.chegadas == 0 and Time.get_ticks_msec() < fim + 75000) if b is Corrida else Time.get_ticks_msec() < fim:
 			c.direcao = Vector2(0, 1)
-			if v[0] == "GiraGira" and n > 60:
-				c.direcao = Vector2.ZERO
+			if b is Corrida and b.estado == Corrida.CORRENDO:
+				c.direcao = Vector2(clampf(-b.falta() * 2.0, -1.0, 1.0), 1).normalized()
 			await get_tree().process_frame
 			var ms := get_process_delta_time() * 1000.0
 			pior = maxf(pior, ms)

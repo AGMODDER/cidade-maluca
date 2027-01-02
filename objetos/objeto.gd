@@ -55,6 +55,13 @@ func bate(v: Vector3, _quem: Node3D) -> void:
 	Som.toca(som, global_position)
 
 
+## Trânsito e rivais também derrubam o que está na frente, mesmo o que já caiu. `v` é o veículo dele, que sabe procurar.
+static func atropela(v: Veiculo, onde: Vector3, rapidez: Vector3) -> void:
+	for o in v._procura(onde, 1.6, CAMADA, 8):
+		if o is Objeto and o is not Transito.Npc and o is not Fabrica.Vento and Time.get_ticks_msec() / 1000.0 - o.mexido > (0.7 if o.mexido else -1.0):
+			o.bate(rapidez, null)
+
+
 ## Algo explodiu em `de`.
 func bum(de: Vector3, forca: float) -> void:
 	var d := global_position - de

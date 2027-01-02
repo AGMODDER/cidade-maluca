@@ -83,8 +83,8 @@ func _physics_process(delta: float) -> void:
 	_subindo = _subindo + 1 if ladeira > 2.5 else 0
 	floor_snap_length = 0.0 if _subindo > 3 else 0.4
 	if _subindo > 3:
-		velocity.y = ladeira + GRAVIDADE * delta
-	velocity = Vector3(plano.x, maxf(velocity.y - GRAVIDADE * delta, -QUEDA), plano.z)
+		velocity.y = ladeira + GRAVIDADE * leve * delta
+	velocity = Vector3(plano.x, maxf(velocity.y - GRAVIDADE * leve * delta, -QUEDA), plano.z)
 
 	var antes := velocity
 	move_and_slide()
@@ -197,26 +197,10 @@ func _process(delta: float) -> void:
 
 func _monta() -> void:
 	_rodas.clear()
-	var v := cores[0]
-	var a := cores[1]
-	var am := cores[2]
-	var e := Color("1d2b45")
-	var b := Color("f7f7f2")
-	var f := Forma.new()
-	f.bola(v, Vector3(0, -0.05, 0), Vector3(2.0, 0.95, 4.1)).caixa(v, Vector3(0, -0.2, 0), Vector3(1.75, 0.45, 3.3))
-	f.bola(a, Vector3(0, 0.38, 0.25), Vector3(1.45, 1.05, 2.0)).bola(v, Vector3(0, 0.72, 0.3), Vector3(1.2, 0.5, 1.5))
-	f.caixa(am, Vector3(0, -0.35, -1.85), Vector3(1.7, 0.2, 0.35)).caixa(am, Vector3(0, -0.35, 1.85), Vector3(1.7, 0.2, 0.35))
-	f.caixa(am, Vector3(0, 0.62, 1.75), Vector3(1.9, 0.1, 0.5))
-	f.tubo(e, Vector3(0, 0.05, 2.0), 0.24, 0.3, 0.35, Vector3(PI / 2, 0, 0))
-	for s in [-1.0, 1.0]:
-		f.caixa(e, Vector3(0.7 * s, 0.4, 1.75), Vector3(0.1, 0.45, 0.3))
-		f.bola(b, Vector3(0.48 * s, 0.22, -1.62), Vector3(0.55, 0.55, 0.4)).bola(e, Vector3(0.48 * s, 0.22, -1.8), Vector3(0.27, 0.3, 0.15))
-		f.bola(am, Vector3(0.62 * s, 0.12, 1.85), Vector3(0.34, 0.24, 0.2))
 	var casco := MeshInstance3D.new()
-	casco.mesh = f.malha()
+	casco.mesh = Forma.new().molde("carro", cores).malha()
 	$Corpo.add_child(casco)
-	var roda := Forma.new().tubo(e, Vector3.ZERO, 0.42, 0.42, 0.36, Vector3(0, 0, PI / 2)).tubo(am, Vector3.ZERO, 0.22, 0.22, 0.39, Vector3(0, 0, PI / 2))\
-		.caixa(b, Vector3.ZERO, Vector3(0.41, 0.09, 0.36)).malha()
+	var roda := Forma.new().molde("carro_roda", cores).malha()
 	for z in [-1.2, 1.2]:
 		for x in [-0.9, 0.9]:
 			var eixo := Node3D.new()

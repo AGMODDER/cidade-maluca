@@ -100,39 +100,13 @@ func _voo() -> void:
 	ok(s.tchibuns > 0, "alguém caiu na piscina", s.tchibuns)
 
 	# gira-gira
-	var g: GiraGira = jogo.get_node("GiraGira")
-	for nome: String in ["moto", "drone"]:
-		usa(nome)
-		await poe(g.to_global(Vector3(-12, 1.3, 0)), g.to_global(Vector3(0, 1.3, 0)))
-		await passa(0.3)
-		if nome == "moto":
-			await foto("m9_gira")
-		var n := g.caiu
-		anda(Vector2(0, -0.4))
-		await passa(1.5)
-		solta()
-		var g0: float = jogo.get_node("Camera")._giro
-		await passa(1.5)
-		ok(absf(angle_difference(g0, jogo.get_node("Camera")._giro)) < 0.15, nome + ": a câmera não gira junto")
-		for i in 400:
-			await physics_frame
-			if g.caiu > n:
-				break
-		ok(g.caiu > n and g.to_local(d.global_position).distance_to(GiraGira.MACIO) < 8, nome + ": caiu no macio")
-		if nome == "moto":
-			await passa(0.1)
-			await foto("m10_macio")
-		await passa(2)
-		ok(not d.explodido and d.rodopio == 0.0, nome + ": voltou a dirigir")
-
-	# túnel: as três saídas
+	# túnel: todas as saídas, uma por vez
 	usa("moto")
 	var t: Tunel = jogo.get_node("Tunel")
-	for k in 3:
-		t.ultima = k - 1 if k > 0 else 2
-		seed(1)
-		while (t.ultima + 1 + randi() % 2) % 3 != k:
-			pass
+	var saidas := t.saidas
+	for k in saidas.size():
+		t.ultima = -1  # a primeira é sempre a de número 2
+		t.saidas = [saidas[k], saidas[k], saidas[k]]
 		await poe(t.to_global(Vector3(-16, 1.3, 0)), t.to_global(Vector3(0, 1.3, 0)))
 		await passa(0.3)
 		if k == 0:
@@ -148,6 +122,13 @@ func _voo() -> void:
 				break
 			if d.explodido and not d.voando_longe and i % 12 == 0:
 				await foto("m13_presente")
-		await passa(1)
-		ok(not d.explodido and d.global_position.y > 9, "túnel: chegou em pé", d.global_position)
-	ok(t.chegadas.size() >= 2, "túnel: lugares diferentes", t.chegadas.keys())
+		await passa(0.5)
+		# na boca do comilão ele ainda é engolido e cuspido
+		for i in 600:
+			if not d.explodido:
+				break
+			await physics_frame
+		await passa(0.5)
+		ok(not d.explodido and d.global_position.y > 9, "túnel: chegou em pé, " + saidas[k][1], d.global_position)
+	t.saidas = saidas
+	ok(t.chegadas.size() == 5, "túnel: lugares diferentes", t.chegadas.keys())

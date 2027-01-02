@@ -16,6 +16,7 @@ var tchibuns := 0
 var _seta: MeshInstance3D
 var _coisas: Array[Objeto] = []
 var _na_agua := false
+var _vez := 0
 var _tempo := 0.0
 
 
@@ -82,10 +83,14 @@ func _arruma() -> void:
 		o.queue_free()
 	_coisas.clear()
 	var sorte := RandomNumberGenerator.new()
+	# da segunda vez em diante, cada vez ele cai numa coisa diferente
+	var perto: String = ["baloes", "latas", "cones", "baloes"][_vez % 4]
+	var longe: String = ["caixas", "baloes", "latas"][_vez % 3]
+	_vez += 1
 	for i in 5:
-		_poe("baloes", BALOES + Vector3((i % 2) * 3.0 - 1.5, 0, (i - 2) * 2.4), sorte)
+		_poe(perto, BALOES + Vector3((i % 2) * 3.0 - 1.5, 0, (i - 2) * 2.4), sorte)
 	for i in 3:
-		_poe("caixas", CAIXAS + Vector3(0, 0, (i - 1) * 4.6), sorte)
+		_poe(longe, CAIXAS + Vector3(0, 0, (i - 1) * 4.6), sorte)
 
 
 func _poe(tipo: String, p: Vector3, sorte: RandomNumberGenerator) -> void:

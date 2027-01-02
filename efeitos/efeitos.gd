@@ -37,7 +37,7 @@ func _ready() -> void:
 	_malhas.gota = g
 	for k in ["papel", "estrela", "gota"]:
 		_malhas[k].surface_set_material(0, _papel)
-	_malhas.bloco.surface_set_material(0, Forma.tinta())
+	_malhas.bloco.surface_set_material(0, Forma.TINTA)
 	for par in [["fogo", _fogo], ["fumaca", _fumaca]]:
 		var f := QuadMesh.new()
 		f.material = par[1]

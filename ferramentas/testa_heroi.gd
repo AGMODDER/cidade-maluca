@@ -53,10 +53,15 @@ func _tiro() -> void:
 				if h.acertos > n:
 					break
 			var bom := h.acertos > n
-			await passa(0.25)
+			# o pico: o ET levanta devagar, e a pilha em cima logo freia
 			var soma := Vector3.ZERO
-			for o: Objeto in caixas:
-				soma += o.linear_velocity
+			for k in 15:
+				await physics_frame
+				var agora := Vector3.ZERO
+				for o: Objeto in caixas:
+					agora += o.linear_velocity
+				if agora.length() > soma.length():
+					soma = agora
 			jeitos[nome] = soma.snapped(Vector3.ONE)
 			if quem == veiculos[i % 3]:
 				await foto("h%d_%s" % [i + 1, nome])
@@ -108,6 +113,19 @@ func _tiro() -> void:
 		await foto("h21_robos_" + par[0])
 	await passa(5)
 	ok(r.robos.any(func(a): return a.vivo), "os robôs voltam")
+	usa("moto")
+	await perto("PegaRobo", -38)
+	for espera in 900:
+		await physics_frame
+		if r.grande.vivo:
+			break
+	await foto("h22_robozao")
+	while r.grande.vivo:
+		n = r.grande.get_meta("falta")
+		r.grande.acertado.emit("")
+		await passa(0.15)
+		ok(r.grande.get_meta("falta") < n, "robozão levou o acerto %d" % n)
+	ok(not r.grande.visible, "robozão virou festa")
 
 
 func _lugares_novos() -> void:
@@ -127,6 +145,15 @@ func _lugares_novos() -> void:
 		await passa(1.3)
 		await foto("i2_" + Comilao.COMIDAS[k])
 	ok(g.comeu.size() == 8, "comeu as 8 comidas", g.comeu.keys())
+	while g._ocupado:
+		await physics_frame
+	var ac := g.acertou
+	g._comidas[g.pede].bate(g.global_basis * Vector3(-12, 0, 0), null)
+	for i in 900:
+		await physics_frame
+		if g.acertou > ac:
+			break
+	ok(g.acertou == ac + 1, "comilão: acertou o pedido")
 	while g._ocupado:
 		await physics_frame
 	await poe(g.to_global(Vector3(11, 1.2, 0)), g.to_global(Vector3(0, 1.2, 0)))
@@ -164,6 +191,7 @@ func _lugares_novos() -> void:
 	toque(5, Vector2.ZERO, false)
 	ok(b.apagou >= 4, "apagou fogueiras andando", b.apagou)
 	ok(b.viraram.size() == 3, "viraram coisas diferentes", b.viraram.keys())
+	ok(b.salvou >= 1, "bombeiro: salvou o gato", b.salvou)
 	await poe(b.to_global(Vector3(40, 1.2, 0)), b.to_global(Vector3(0, 1.2, 0)))
 	await foto("i6_flores")
 

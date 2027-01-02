@@ -64,7 +64,7 @@ func monta() -> void:
 		o.pilha = blocos
 
 
-## Onde vai cada bloco nos 3 formatos: prédio, castelo de duas torres e muralha.
+## Onde vai cada bloco nos 5 formatos: prédio, castelo de duas torres, muralha, pirâmide e torre redonda.
 func lugar(i: int) -> Vector3:
 	var p := Vector3.ZERO
 	match formato:
@@ -75,6 +75,18 @@ func lugar(i: int) -> Vector3:
 			else:
 				p = Vector3((i - 20) % 2, (i - 20) / 2, 0) if i < 26 else Vector3(0, 3, 0)
 		2: p = Vector3(0, i / 6, i % 6 - 2.5)
+		3:
+			# pirâmide em pé: 7, 6, 5, 4, 3 e 2 blocos
+			var fila := 0
+			var k := i
+			while k >= 7 - fila:
+				k -= 7 - fila
+				fila += 1
+			p = Vector3(0, fila, k - (6 - fila) / 2.0)
+		4:
+			# torre redonda
+			var a := (i % 9) * TAU / 9 + (i / 9) * TAU / 18
+			p = Vector3(cos(a) * 1.55 + 0.6, i / 9, sin(a) * 1.55)
 	return Vector3(PREDIO, BLOCO / 2, 0) + p * BLOCO * 1.01
 
 
@@ -134,7 +146,7 @@ func _desabou() -> void:
 
 
 func _levanta() -> void:
-	formato = (formato + 1) % 3
+	formato = (formato + 1) % 5
 	for i in blocos.size():
 		var o := blocos[i]
 		o.freeze = true

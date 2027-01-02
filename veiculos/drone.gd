@@ -46,9 +46,12 @@ func _physics_process(delta: float) -> void:
 
 	var sobe := 0.0
 	if controles.subindo:
-		sobe = SUBIDA * clampf((TETO - global_position.y) / 15.0, 0.0, 1.0)
+		sobe = SUBIDA * clampf((TETO + (170.0 if leve < 1.0 else 0.0) - global_position.y) / 15.0, 0.0, 1.0)
 	elif controles.descendo:
 		sobe = -DESCIDA
+	else:
+		sobe = sobe_sozinho
+	sobe_sozinho = 0.0
 	var folga := global_position.y - _chao() - ALTURA_MIN
 	# perto do chão a descida amansa, e abaixo do mínimo ele sobe sozinho
 	sobe = maxf(sobe, -folga * 5.0)
@@ -85,63 +88,18 @@ func _process(delta: float) -> void:
 
 func _monta() -> void:
 	_helices.clear()
-	var vermelho := _cor(cores[0])
-	var azul := _cor(cores[1])
-	var amarelo := _cor(cores[2])
-	var escuro := _cor(Color("1d2b45"))
-	var branco := _cor(Color("f7f7f2"))
-	var casco := SphereMesh.new()
-	casco.radius = 0.5
-	casco.height = 1.0
-	_peca(casco, vermelho, Vector3(0, 0.05, 0), Vector3(0.9, 0.55, 1.25))
-	_peca(casco, azul, Vector3(0, 0.2, 0.05), Vector3(0.55, 0.4, 0.75))
-	_peca(casco, escuro, Vector3(0, -0.12, 0), Vector3(0.7, 0.35, 1.0))
+	var casco := MeshInstance3D.new()
+	casco.mesh = Forma.new().molde("drone", cores).malha()
+	$Corpo.add_child(casco)
+	var helice := Forma.new().molde("drone_helice", cores).malha()
 	for lado in [-1.0, 1.0]:
-		# olhos na frente e lanternas atrás
-		_peca(casco, branco, Vector3(0.2 * lado, 0.1, -0.52), Vector3(0.26, 0.26, 0.16))
-		_peca(casco, escuro, Vector3(0.2 * lado, 0.1, -0.59), Vector3(0.12, 0.14, 0.08))
-		_peca(casco, amarelo, Vector3(0.22 * lado, 0.08, 0.55), Vector3(0.18, 0.13, 0.12))
-		var pe := CapsuleMesh.new()
-		pe.radius = 0.045
-		pe.height = 0.9
-		_peca(pe, escuro, Vector3(0.32 * lado, -0.42, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
 		for frente in [-1.0, 1.0]:
-			var ponta := Vector3(0.78 * lado, 0.1, 0.68 * frente)
-			var braco := CapsuleMesh.new()
-			braco.radius = 0.075
-			braco.height = 1.0
-			var m := _peca(braco, azul, ponta * 0.55, Vector3.ONE)
-			m.basis = Basis(Quaternion(Vector3.UP, ponta.normalized()))
-			var motor := CylinderMesh.new()
-			motor.top_radius = 0.11
-			motor.bottom_radius = 0.13
-			motor.height = 0.22
-			_peca(motor, escuro, ponta + Vector3(0, 0.05, 0), Vector3.ONE)
 			var eixo := Node3D.new()
-			eixo.position = ponta + Vector3(0, 0.19, 0)
+			eixo.position = Vector3(0.78 * lado, 0.29, 0.68 * frente)
 			$Corpo.add_child(eixo)
 			_helices.append(eixo)
-			var pa := BoxMesh.new()
-			pa.size = Vector3(0.95, 0.025, 0.12)
-			_peca(pa, amarelo, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, eixo)
-			_peca(casco, vermelho, Vector3(0, 0.02, 0), Vector3(0.14, 0.12, 0.14), Vector3.ZERO, eixo)
+			var pas := MeshInstance3D.new()
+			pas.mesh = helice
+			eixo.add_child(pas)
 	_emblema(Vector3(0, 0.44, 0.3), 0.62)
 	_monta_fogo(Vector3(0, 0, 0.6))
-
-
-func _cor(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.35
-	return m
-
-
-func _peca(malha: Mesh, cor: Material, onde: Vector3, tam: Vector3, giro := Vector3.ZERO, pai: Node3D = null) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = malha
-	m.material_override = cor
-	m.position = onde
-	m.rotation = giro
-	m.scale = tam
-	(pai if pai else $Corpo).add_child(m)
-	return m

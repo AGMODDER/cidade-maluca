@@ -12,6 +12,7 @@ var bonecos: Array[Node3D] = []
 var _vai: Node3D
 var _tempo := 0.0
 var _fala := 0.0
+var _riu := 0.0  # segundos até poder rir de novo: rir sem parar cansava
 var _curva := 0.0
 var _no_ar := 0.0
 var _y := 0.0
@@ -32,20 +33,12 @@ func _ready() -> void:
 		bonecos.append(b)
 
 
-func _desenho(parte: String, cor: Color) -> Mesh:
-	var f := Forma.new()
-	var pele := Color("ffcf9f")
-	if parte == "braco":
-		return f.tubo(cor, Vector3(0, 0.35, 0), 0.12, 0.1, 0.7).bola(pele, Vector3(0, 0.78, 0), Vector3.ONE * 0.3).malha()
-	f.tubo(cor, Vector3(0, 0.75, 0), 0.48, 0.3, 1.0).bola(pele, Vector3(0, 1.6, 0), Vector3.ONE * 1.05).bola(Color("ff8a1f"), Vector3(0, 2.0, 0.02), Vector3(1.1, 0.55, 1.1)).bola(Color("ff3b3b"), Vector3(0, 1.55, -0.52), Vector3.ONE * 0.2)
-	f.tubo(cor, Vector3(-0.42, 0.95, 0), 0.1, 0.12, 0.7, Vector3(0, 0, -0.4))
-	for s in [-1.0, 1.0]:
-		f.tubo(Color("2457c5"), Vector3(0.2 * s, 0.15, 0), 0.16, 0.16, 0.4)
-		f.bola(Color.WHITE, Vector3(0.2 * s, 1.75, -0.42), Vector3(0.3, 0.34, 0.2)).bola(Color("1d2b45"), Vector3(0.2 * s, 1.75, -0.5), Vector3(0.14, 0.18, 0.1))
-	for k in 5:
-		var a := PI + PI * (k + 0.5) / 5.0
-		f.bola(Color("c0392b"), Vector3(cos(a) * 0.24, 1.38 + sin(a) * 0.1, -0.47), Vector3.ONE * 0.11)
-	return f.malha()
+static func _desenho(parte: String, cor: Color) -> Mesh:
+	# cada cor de roupa é sempre a mesma pessoa
+	var quem := maxi(Efeitos.FESTA.find(cor), 0)
+	var cabelo: Color = [Color("7a4528"), Color("2e2430"), Color("e8a13a"), Color("c4552d")][quem % 4]
+	var pele: Color = [Color("ffc79a"), Color("a8683f"), Color("ffd9b5"), Color("d99a6a")][(quem * 3 + 1) % 4]
+	return Forma.new().molde("boneco" if parte == "corpo" else "boneco_braco", [cabelo, cor, pele]).malha()
 
 
 func _physics_process(delta: float) -> void:
@@ -53,6 +46,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_tempo += delta
 	_fala = maxf(_fala - delta, 0.0)
+	_riu = maxf(_riu - delta, 0.0)
 	# um por passo: põe na calçada quando o chão dali já chegou
 	var i := Engine.get_physics_frames() % bonecos.size()
 	var b := bonecos[i]
@@ -109,23 +103,25 @@ func _passeia(delta: float) -> void:
 		if _curva > 1.0:
 			reagiu.tonto = true
 			_curva = 0.0
-			_fala = 2.5
-			Som.toca("graca", q.global_position, 1.0, 0.7)
+			_fala = 7.0
+			if reagiu.size() == 1 or randf() < 0.3:  # em toda curva enjoava
+				Som.toca("graca", q.global_position, -3.0)
 			_estrelinhas(q)
 		elif _no_ar > 0.35 or v.y < -20.0:
 			reagiu.salto = true
-			_fala = 2.5
-			Som.toca("graca", q.global_position, 2.0, 1.5)
-		elif plano > 20.0:
+			_fala = 7.0
+			Som.toca("graca", q.global_position, -2.0)
+		elif plano > 20.0 and _riu <= 0.0:
 			reagiu.ri = true
 			_fala = 2.0
+			_riu = randf_range(14.0, 20.0)
 			Som.toca("risada", q.global_position, -2.0, 1.15)
 	q.set_meta("tempo", q.get_meta("tempo") - delta)
 	if q.get_meta("tempo") <= 0.0 and plano < 30.0 or alvo.explodido:
 		_desce(q)
 
 
-func _estrelinhas(q: Node3D) -> void:
+static func _estrelinhas(q: Node3D) -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = Fabrica.malha("tonto", func():
 		var f := Forma.new()

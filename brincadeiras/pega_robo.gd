@@ -1,12 +1,15 @@
 class_name PegaRobo
 extends Brincadeira
-# Robôs de brinquedo passeando na avenida. Ele só aponta; o tiro sai sozinho. Desviam um pouco e viram confete.
+# Robôs de brinquedo passeando na avenida. Segurou o botão, a mira é sozinha. Desviam um pouco e viram confete.
 
 const QUANTOS := 7
 const VOLTA := 3.0
+const VIDAS := 6
 
 var pegos := 0
 var robos: Array[Alvo] = []
+var grande: Alvo  # o robozão: cada acerto solta um robozinho, e no fim ele vira festa
+var _bateu := 0.0
 
 
 func monta() -> void:
@@ -22,11 +25,68 @@ func monta() -> void:
 		robos.append(r)
 
 
+	grande = Alvo.new()
+	var m := _robo(Color("8a4fe0"), false)
+	m.name = "corpo"
+	m.scale = Vector3.ONE * 2.7
+	grande.add_child(m)
+	grande.set_meta("falta", VIDAS)
+	grande.set_meta("volta", 0.0)
+	grande.acertado.connect(_acerta_grande)
+	add_child(grande)
+
+
+func _acerta_grande(_nome: String) -> void:
+	var falta: int = grande.get_meta("falta") - 1
+	grande.set_meta("falta", falta)
+	var o := grande.global_position + Vector3.UP * 5.0
+	var corpo := grande.get_node("corpo")
+	corpo.scale = Vector3(3.2, 2.1, 3.2)
+	corpo.create_tween().tween_property(corpo, "scale", Vector3.ONE * (2.0 + 0.7 * falta / VIDAS), 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	Som.toca("lata", o, 2.0, 0.7)
+	Efeitos.estrelas(o, 14)
+	for r in robos:
+		if r.vivo and not r.has_meta("caindo"):
+			# sai um robozinho de cima dele e desce andando
+			r.position = grande.position + Vector3.UP * 7.0
+			r.set_meta("ate", _lugar())
+			break
+	if falta > 0:
+		return
+	pegos += 3
+	grande.vivo = false
+	grande.visible = false
+	grande.set_meta("volta", 9.0)
+	Som.toca("palmas", o, 4.0)
+	Som.toca("grito", o, 3.0, 0.7)
+	for k in 3:
+		Efeitos.confete(o + Vector3(0, k * 2, 0), 70, 15.0)
+
+
+func _anda_grande(delta: float, p: Vector3) -> void:
+	_bateu = maxf(_bateu - delta, 0.0)
+	if not grande.vivo:
+		grande.set_meta("volta", grande.get_meta("volta") - delta)
+		if grande.get_meta("volta") <= 0.0 and p.length() > 12.0:
+			grande.vivo = true
+			grande.visible = true
+			grande.set_meta("falta", VIDAS)
+			grande.get_node("corpo").scale = Vector3.ONE * 2.7
+			Som.toca("boom", grande.global_position, -8.0, 1.5)
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	grande.position = Vector3(12.0 + sin(t * 0.35) * 9.0, absf(sin(t * 2.2)) * 0.35, 0)
+	grande.rotation = Vector3(0, atan2(-p.x + grande.position.x, -p.z + grande.position.z), sin(t * 2.2) * 0.08)
+	if _bateu <= 0.0 and not alvo.explodido and Vector2(p.x - grande.position.x, p.z - grande.position.z).length() < 2.6 + alvo.alcance and p.y < 9.0:
+		_bateu = 0.8
+		grande.acertado.emit("")
+
+
 func _lugar() -> Vector3:
 	return Vector3(randf_range(-26, 26), 0, randf_range(-5.5, 5.5))
 
 
-func _robo(cor: Color, voa: bool) -> MeshInstance3D:
+static func _robo(cor: Color, voa: bool) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = Fabrica.malha("robo%s%s" % [cor.to_html(), voa], func():
 		var e := Color("1d2b45")
@@ -52,6 +112,7 @@ func _physics_process(delta: float) -> void:
 	if not acordada():
 		return
 	var p := onde()
+	_anda_grande(delta, p)
 	var mira := (global_basis.inverse() * -alvo.global_basis.z)
 	for r in robos:
 		if not r.vivo:

@@ -47,6 +47,8 @@ func _voo() -> void:
 	k.estado = Corrida.FESTA
 	k._pista = Node3D.new()
 	k.add_child(k._pista)
+	k._seta = MeshInstance3D.new()
+	k.add_child(k._seta)
 	k._tempo = -3.0
 	a.jogou = 15 * 60.0
 	await passa(1)

@@ -33,7 +33,11 @@ func prepara(ruas: Array, inicio: Vector2, frente: Vector2, evita: Array) -> voi
 				if p.distance_to(inicio) < 110.0 or evita.any(func(e): return p.distance_to(Vector2(e.x, e.y)) < e.z):
 					continue
 				if sorte.randf() < 0.55:
-					_poe(Fabrica.RUA[sorte.randi() % Fabrica.RUA.size()], p + dir.orthogonal() * sorte.randf_range(-4, 4), dir.angle())
+					var tipo: String = Fabrica.RUA[sorte.randi() % Fabrica.RUA.size()]
+					var fora := sorte.randf_range(-4, 4)
+					if tipo == "rampa":
+						fora = signf(fora) * Transito.FAIXA  # bem na faixa: os carros do trânsito também pulam
+					_poe(tipo, p + dir.orthogonal() * fora, dir.angle())
 				else:
 					var s := 1.0 if sorte.randf() < 0.5 else -1.0
 					_poe(Fabrica.CALCADA[sorte.randi() % Fabrica.CALCADA.size()], p + dir.orthogonal() * s * (rua[0] / 2.0 + 2.5), dir.angle())

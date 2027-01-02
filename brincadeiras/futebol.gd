@@ -4,13 +4,18 @@ extends Brincadeira
 
 const GOL := 16.5  # do meio até a linha
 const BOCA := 5.0  # meia largura
+const ALCANCE := 2.2  # até onde o goleiro chega para cada lado
+const TONTO := 7.0  # segundos depois de defender
 const BOLAS := ["futebol", "melancia", "praia", "queijo"]
 
 var bola: Bola
 var gols := 0
+var defesas := 0
 var _tipo := 0
 var _redes: Array[MeshInstance3D] = []
 var _esperando := false
+var _goleiros: Array[MeshInstance3D] = []
+var _tempo := 0.0
 
 
 func monta() -> void:
@@ -34,7 +39,54 @@ func monta() -> void:
 			t.rotation.y = PI
 			r.rotation.y = PI
 		_redes.append(r)
+	for s in [1.0, -1.0]:
+		var g := PegaRobo._robo(Color("35b44a"), false)
+		g.position = Vector3((GOL - 1.2) * s, 0, 0)
+		g.rotation.y = PI / 2
+		g.scale = Vector3.ONE * 1.25
+		g.set_meta("tonto", 0.0)
+		add_child(g)
+		_goleiros.append(g)
 	_nova_bola()
+
+
+## Robô no gol: anda de um lado para o outro e defende o chute que vai em cima dele. No outro canto ele não chega.
+## Defendeu, fica tonto: o próximo chute entra, para ninguém ficar preso.
+func _goleiro(g: MeshInstance3D, delta: float) -> void:
+	var tonto: float = maxf(g.get_meta("tonto") - delta, 0.0)
+	g.set_meta("tonto", tonto)
+	var p := onde()
+	var lado := signf(g.position.x)
+	var v := global_basis.inverse() * bola.linear_velocity
+	var d := bola.position.z - g.position.z
+	var inclina := 0.0
+	if tonto > 0.0:
+		inclina = sin(_tempo * 7.0) * 0.3
+		if fmod(tonto, 1.8) < delta:
+			Passageiro._estrelinhas(g)
+	elif v.x * lado > 1.0 and bola.position.distance_to(g.position) < 8.0:
+		# se estica para a bola, sem sair do lugar
+		inclina = clampf(d * 0.5, -1.2, 1.2)
+		if absf(bola.position.x - g.position.x) < bola.raio + 0.8 and absf(d) < ALCANCE and bola.position.y < 5.0:
+			_defende(g, v, d)
+	elif Vector2(p.x - g.position.x, p.z - g.position.z).length() < 5.0 and p.y < 5.0:
+		# sai da frente do veículo, senão tapa a câmera
+		g.position.z = move_toward(g.position.z, 4.2 if p.z < 0.0 else -4.2, 14.0 * delta)
+	else:
+		g.position.z = move_toward(g.position.z, sin(_tempo * 0.9) * 3.6, 5.0 * delta)
+	g.rotation.z = lerpf(g.rotation.z, inclina, 1.0 - exp(-14.0 * delta))
+
+
+func _defende(g: MeshInstance3D, v: Vector3, d: float) -> void:
+	defesas += 1
+	g.set_meta("tonto", TONTO)
+	bola.linear_velocity = global_basis * Vector3(-signf(g.position.x) * clampf(absf(v.x) * 0.6, 7.0, 13.0), 5.0, signf(d) * 3.0)
+	Som.toca("mola", bola.global_position, 4.0)
+	Som.toca("grito", g.global_position, 2.0)
+	Efeitos.estrelas(bola.global_position, 25)
+	var t := create_tween()
+	t.tween_property(g, "position:y", 1.6, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	t.tween_property(g, "position:y", 0.0, 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 
 
 func _nova_bola() -> void:
@@ -48,8 +100,14 @@ func _nova_bola() -> void:
 	Som.toca("pop", bola.global_position, -3.0)
 
 
-func _physics_process(_delta: float) -> void:
-	if not acordada() or _esperando:
+func _physics_process(delta: float) -> void:
+	if not acordada():
+		return
+	_tempo += delta
+	for g in _goleiros:
+		if is_instance_valid(bola):
+			_goleiro(g, delta)
+	if _esperando:
 		return
 	var p := bola.position
 	if absf(p.x) > GOL + 0.4 and absf(p.x) < GOL + 4.0 and absf(p.z) < BOCA and p.y < 5.6:
@@ -60,6 +118,8 @@ func _physics_process(_delta: float) -> void:
 
 func _gol(lado: int) -> void:
 	gols += 1
+	for g in _goleiros:
+		g.set_meta("tonto", 0.0)
 	var r := _redes[lado]
 	Som.toca("palmas", r.global_position, 4.0)
 	Som.toca("botao", r.global_position)
@@ -108,7 +168,11 @@ class Bola extends Objeto:
 		rumo = rumo.normalized()
 		# o gol para onde ele já ia puxa a bola
 		for s in [-1.0, 1.0]:
-			var ate: Vector3 = campo.to_global(Vector3((GOL + 1.5) * s, 0, 0)) - global_position
+			# ajuda a entrar na boca do gol, mas no canto para onde ele mirou
+			var aqui := campo.to_local(global_position)
+			var mira := campo.global_basis.inverse() * rumo
+			var canto := clampf(aqui.z + mira.z / maxf(absf(mira.x), 0.2) * absf((GOL + 1.5) * s - aqui.x), -3.2, 3.2)
+			var ate: Vector3 = campo.to_global(Vector3((GOL + 1.5) * s, 0, canto)) - global_position
 			ate.y = 0
 			if rumo.dot(ate.normalized()) > 0.35:
 				rumo = rumo.lerp(ate.normalized(), 0.7).normalized()

@@ -3,10 +3,12 @@ extends Node
 # Toca sons curtos no lugar onde a coisa aconteceu. Som.toca("mola", onde) sorteia entre mola1, mola2...
 
 const VOZES := 14
+const RARO := 180.0  # segundos entre um pum e outro, no jogo todo: toda hora enjoa
 static var _eu: Som
 var _sons := {}  # família -> [AudioStream]
 var _vozes: Array[AudioStreamPlayer3D] = []
 var _vez := 0
+var _pum := -INF
 
 
 func _ready() -> void:
@@ -44,6 +46,13 @@ static func toca(familia: String, onde: Vector3, volume := 0.0, tom := 0.0) -> v
 	if not is_instance_valid(_eu):
 		return
 	assert(_eu._sons.has(familia), familia)
+	if familia == "pum":
+		var agora := Time.get_ticks_msec() / 1000.0
+		if agora - _eu._pum < RARO:
+			familia = "graca"
+			tom = 0.0
+		else:
+			_eu._pum = agora
 	var v := _eu._vozes[_eu._vez]
 	_eu._vez = (_eu._vez + 1) % VOZES
 	v.stream = _eu._sons[familia].pick_random()

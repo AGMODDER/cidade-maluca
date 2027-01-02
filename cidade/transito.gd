@@ -1,7 +1,7 @@
 class_name Transito
 extends Node3D
 # Cidade viva: carros, motos e drones andando sozinhos pelas ruas em volta do jogador, e um avião lá no alto.
-# Param para ele passar, buzinam, derrubam cones e, se ele bater, voam como os outros objetos.
+# Param para ele passar, buzinam, derrubam cones, pulam as rampas, sobem no vento e, se ele bater, voam como os outros objetos.
 
 const QUANTOS := {"carro": 11, "moto": 4, "drone": 6}
 const RAPIDEZ := {"carro": 11.0, "moto": 14.0, "drone": 15.0}
@@ -15,12 +15,15 @@ var alvo: Veiculo
 var rota := PackedVector3Array()  # durante uma corrida, estas ruas ficam livres
 var npcs: Array[Npc] = []
 var _vias: Array[PackedVector2Array] = []
+var ruins := {}  # ruas e esquinas que atravessam algo; feito por ferramentas/limpa_ruas.gd
 var _vez := 0
 var _aviao: MeshInstance3D
 var _tempo := 0.0
 
 
 func prepara(ruas: Array, evita: Array) -> void:
+	for r: String in JSON.parse_string(FileAccess.get_file_as_string("res://cidade/vias_ruins.json")):
+		ruins[r] = true
 	for rua in ruas:
 		var q := PackedVector2Array()
 		for p in rua[1]:
@@ -106,6 +109,8 @@ func coloca(n: Npc) -> void:
 	var cam := get_viewport().get_camera_3d()
 	for tenta in 30:
 		var via := _vias[randi() % _vias.size()]
+		if ruins.has(chave(via)):
+			continue
 		var i := randi() % (via.size() - 1)
 		var p := via[i]
 		var d := p.distance_to(eu)
@@ -121,25 +126,45 @@ func coloca(n: Npc) -> void:
 		return
 
 
-## Da ponta de uma rua para outra, fazendo a curva da esquina. Vazio se não há por onde seguir.
-func segue(ponta: Vector2, dir: Vector2) -> PackedVector2Array:
+## Nome de uma rua, ou da esquina entre duas.
+static func chave(via: PackedVector2Array, outra := PackedVector2Array()) -> String:
+	return "%.1f %.1f %.1f %.1f" % ([via[0].x, via[0].y, via[-1].x, via[-1].y] if outra.is_empty() else [via[-1].x, via[-1].y, outra[0].x, outra[0].y])
+
+
+## As ruas em que dá para entrar saindo da ponta de `via`.
+func saidas(via: PackedVector2Array) -> Array[PackedVector2Array]:
+	var ponta := via[-1]
+	var dir := (via[-1] - via[-2]).normalized()
 	var boas: Array[PackedVector2Array] = []
-	for via in _vias:
-		if via[0].distance_to(ponta) > ESQUINA:
+	for outra in _vias:
+		if outra[0].distance_to(ponta) > ESQUINA or ruins.has(chave(outra)) or ruins.has(chave(via, outra)):
 			continue
-		var d := (via[1] - via[0]).normalized()
 		# nem meia-volta nem rua que ficou para trás
-		if d.dot(dir) > -0.6 and (via[0] - ponta).normalized().dot(dir) > -0.1 and Array(via).all(livre):
-			boas.append(via)
+		if (outra[1] - outra[0]).normalized().dot(dir) > -0.6 and (outra[0] - ponta).normalized().dot(dir) > -0.1:
+			boas.append(outra)
+	return boas
+
+
+## A curva da esquina, do fim de uma rua ao começo da outra.
+static func curva(via: PackedVector2Array, outra: PackedVector2Array) -> PackedVector2Array:
+	var ponta := via[-1]
+	var dir := (via[-1] - via[-2]).normalized()
+	var k := ponta.distance_to(outra[0]) * 0.5
+	var fim := (outra[1] - outra[0]).normalized()
+	var r := PackedVector2Array()
+	for i in 10:
+		r.append(ponta.bezier_interpolate(ponta + dir * k, outra[0] - fim * k, outra[0], i / 9.0))
+	return r
+
+
+## Da ponta de uma rua para outra, fazendo a curva da esquina. Vazio se não há por onde seguir.
+func segue(via: PackedVector2Array) -> PackedVector2Array:
+	var boas := saidas(via).filter(func(o): return Array(o).all(livre))
 	if boas.is_empty():
 		return PackedVector2Array()
-	var via: PackedVector2Array = boas.pick_random()
-	var k := ponta.distance_to(via[0]) * 0.5
-	var fim := (via[1] - via[0]).normalized()
-	var r := PackedVector2Array()
-	for i in range(1, 9):
-		r.append(ponta.bezier_interpolate(ponta + dir * k, via[0] - fim * k, via[0], i / 9.0))
-	r.append_array(via)
+	var outra: PackedVector2Array = boas.pick_random()
+	var r := curva(via, outra)
+	r.append_array(outra)
 	return r
 
 
@@ -155,6 +180,9 @@ class Npc extends Objeto:
 	var _meio := 0.0  # do chão até o centro
 	var _preso := 0.0
 	var _freia := false
+	var _y := 0.0  # altura das rodas
+	var _vy := 0.0
+	var _ladeira := 0.0  # m/s que a rampa o faz subir
 	var _dir := Vector2.UP
 
 	func _ready() -> void:
@@ -189,6 +217,9 @@ class Npc extends Objeto:
 		angular_velocity = Vector3.ZERO
 		gravity_scale = 1.0
 		mexido = 0.0
+		_y = alto
+		_vy = 0.0
+		_ladeira = 0.0
 		_dir = (via[1] - via[0]).normalized()
 		global_position = Vector3(via[0].x, _alto + _meio, via[0].y)
 		global_rotation = Vector3(0, atan2(-_dir.x, -_dir.y), 0)
@@ -213,18 +244,42 @@ class Npc extends Objeto:
 			falta -= d
 			_i += 1
 			if _i >= _via.size():
-				_via = dono.segue(p, _dir)
+				_via = dono.segue(_via)
 				_i = 0
 				if _via.is_empty():
 					visible = false
 					collision_layer = 0
 					return
 		_dir = _dir.slerp(_rumo(), 1.0 - exp(-7.0 * delta)).normalized()
-		var y := _alto + _meio
+		var antes := _y
 		if tipo == "drone":
-			y += sin(Time.get_ticks_msec() * 0.0015 + numero) * 1.5
-		global_position = Vector3(p.x, y, p.y)
-		global_rotation = Vector3(0, atan2(-_dir.x, -_dir.y), 0)
+			_y = _alto + sin(Time.get_ticks_msec() * 0.0015 + numero) * 1.5
+		else:
+			_chao(p, delta)
+		global_position = Vector3(p.x, _y + _meio, p.y)
+		var bico := atan2((_y - antes) / delta, maxf(_v, 5.0)) if tipo != "drone" else 0.0
+		global_rotation = Vector3(lerp_angle(global_rotation.x, clampf(bico, -0.7, 0.7), 1.0 - exp(-9.0 * delta)), atan2(-_dir.x, -_dir.y), 0)
+
+	## Segue o chão, sobe a rampa e sai voando no fim dela.
+	func _chao(p: Vector2, delta: float) -> void:
+		var chao := _alto
+		if global_position.distance_to(dono.alvo.global_position) < 170.0:
+			var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, _y + 2.5, p.y), Vector3(p.x, 8.5, p.y), 1))
+			if r:
+				chao = r.position.y
+		if _vy == 0.0 and chao >= _y - 0.06:
+			# guarda o impulso no trechinho plano do alto da rampa
+			_ladeira = maxf(_ladeira * 0.93, lerpf(_ladeira, clampf((chao - _y) / delta, 0.0, 9.0), 0.3))
+			_y = chao
+			return
+		if _vy == 0.0:
+			_vy = _ladeira * 1.9 if _ladeira > 1.5 else -0.01
+			_ladeira = 0.0
+		_vy -= 22.0 * delta
+		_y += _vy * delta
+		if _y <= chao:
+			_y = chao
+			_vy = 4.0 if _vy < -9.0 else 0.0
 
 	func _rumo() -> Vector2:
 		if _i >= _via.size():
@@ -251,10 +306,13 @@ class Npc extends Objeto:
 				_freia = false
 		else:
 			_preso = maxf(_preso - 0.13, 0.0)
-		if tipo != "drone" and eu.distance_to(dono.alvo.global_position) < 90.0:
+		if tipo != "drone" and eu.distance_to(dono.alvo.global_position) < 170.0:
 			for o: Objeto in dono.alvo._procura(eu + Vector3(_dir.x, 0, _dir.y) * 2.5, 1.5, Objeto.CAMADA, 8):
-				if o is not Npc and o.mexido == 0.0:
-					o.bate(Vector3(_dir.x, 0, _dir.y) * _v, null)
+				if o is Fabrica.Vento:
+					if _vy == 0.0:
+						_vy = 17.0
+						Som.toca("mola", eu, -4.0)
+			Objeto.atropela(dono.alvo, eu + Vector3(_dir.x, 0, _dir.y) * 2.5, Vector3(_dir.x, 0, _dir.y) * _v)
 
 	func bate(v: Vector3, quem: Node3D) -> void:
 		super(v, quem)

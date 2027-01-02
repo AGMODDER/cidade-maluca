@@ -135,10 +135,12 @@ func _voo() -> void:
 
 	# 4. bagunça se arruma quando ninguém olha
 	await poe(RUA + Vector3(45, 60, -10), RUA + Vector3(300, 60, -100))
+	jogo.get_node("Transito").set_physics_process(false)  # ele derruba coisas de novo
 	for l in lug.lugares.slice(0, 10):
 		for o in l.nos:
 			o.mexido = 0.001
 	await passa(3)
+	jogo.get_node("Transito").set_physics_process(true)
 	var velhos := 0
 	for l in lug.lugares.slice(0, 10):
 		for o in l.nos:

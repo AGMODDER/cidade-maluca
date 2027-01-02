@@ -1,12 +1,13 @@
 class_name Tunel
 extends Brincadeira
-# Túnel-canhão: entrou, é disparado por cima da cidade e cai num lugar surpresa: telhado, piscina ou caixa de presente.
+# Túnel-canhão: entrou, é disparado por cima da cidade e cai num lugar surpresa: telhado, piscina, caixa de presente, no meio dos bichos ou na boca do comilão.
 
 const RAIO := 4.4
 const COMPRIDO := 13.0
 
 var saidas := []  # [lugar, tipo], de principal.gd
 var ultima := -1
+var voos := 0
 var chegadas := {}
 var _livre := 0.0
 
@@ -37,7 +38,7 @@ func _physics_process(delta: float) -> void:
 
 func dispara() -> void:
 	_livre = 2.0
-	ultima = (ultima + 1 + randi() % 2) % 3 if ultima >= 0 else 2
+	ultima = (ultima + 1 + randi() % (saidas.size() - 1)) % saidas.size() if ultima >= 0 else 2
 	var lugar: Vector3 = saidas[ultima][0]
 	var tipo: String = saidas[ultima][1]
 	Som.toca("boom", global_position, -4.0)
@@ -48,11 +49,17 @@ func dispara() -> void:
 
 func _chegou(v: Veiculo, tipo: String) -> void:
 	chegadas[tipo] = true
+	voos += 1
 	match tipo:
 		"piscina":
 			get_parent().get_node("Salto").tchibum(26.0)
 			v.empurra(Vector3.UP * 8.0)
 		"presente": _presente(v)
+		"bichos":
+			for c in get_parent().get_node("Surpresas")._caixas:
+				get_parent().get_node("Surpresas").abre(c)
+			v.empurra(Vector3.UP * 8.0)
+		"boca": pass  # o comilão engole e cospe sozinho
 		"telhado": Efeitos.estrelas(v.global_position, 30)  # cai em cima do botão da chuva
 
 

@@ -20,6 +20,7 @@ var _predios := []  # [caixa, completo, simplificado]
 
 
 func _ready() -> void:
+	$Mar.mesh.material.albedo_color = Color("35bdec")
 	for p: MeshInstance3D in find_children("perto_*", "MeshInstance3D"):
 		_predios.append([p.get_aabb(), p, get_node(String(p.name).replace("perto", "longe"))])
 

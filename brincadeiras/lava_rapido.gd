@@ -1,18 +1,30 @@
 class_name LavaRapido
 extends Brincadeira
-# Túnel de escovas. Entrou de um jeito, sai de outro: colorido, com espuma, gigante ou pequenininho.
+# Poça de lama, túnel de escovas e poças de tinta. Entrou sujo, sai com espuma, gigante ou pequenininho, e depois se pinta inteiro.
 
 const COMPRIDO := 16.0
 const LARGO := 5.0  # meia largura por dentro
+const LAMA := Vector3(-19, 0, 0)
 const SURPRESAS := ["cor", "espuma", "gigante", "mini"]
 
 var ultima := ""
+var lavou := 0  # vezes que entrou sujo e saiu limpo
+var tinta := Tinta.new()
+var _sujo := false
 var _dentro := false
 var _escovas: Array[MeshInstance3D] = []
 var _agua: Array[CPUParticles3D] = []
 
 
 func monta() -> void:
+	tinta.position = Vector3(16, 0, 0)
+	add_child(tinta)
+	tinta.constroi()
+	var l := Forma.new()
+	for i in 9:
+		var a := i * 2.4
+		l.tubo(Color("7a4a26") if i % 2 else Color("8c5a32"), LAMA + Vector3(cos(a) * (i % 3) * 1.1, 0.03 + i * 0.002, sin(a) * (i % 3) * 1.3), 1.9, 1.8, 0.05)
+	desenha(l.malha())
 	var f := Forma.new()
 	for i in 4:
 		var x := (i - 1.5) * COMPRIDO / 3.2
@@ -45,9 +57,15 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	tinta.alvo = alvo
 	if not acordada():
 		return
 	var p := onde()
+	if not _sujo and not alvo.explodido and p.y < 5.0 and Vector2(p.x - LAMA.x, p.z).length() < 3.4:
+		_sujo = true
+		alvo.veste("lama")
+		Som.toca("plop", alvo.global_position, 4.0, 0.7)
+		Efeitos.pecas(alvo.global_position, [Color("7a4a26"), Color("8c5a32")])
 	var agora := absf(p.x) < COMPRIDO / 2 and absf(p.z) < LARGO + 0.5 and p.y < 6.0 and not alvo.explodido
 	if agora == _dentro:
 		return
@@ -64,4 +82,7 @@ func _physics_process(_delta: float) -> void:
 		ultima = SURPRESAS.pick_random()
 	alvo.veste(ultima)
 	Som.toca("graca", alvo.global_position, 2.0)
+	Efeitos.estrelas(alvo.global_position + Vector3.UP, 24)
+	lavou += int(_sujo)
+	_sujo = false
 	Efeitos.agua(alvo.global_position, 40, 7.0)

@@ -1,4 +1,5 @@
 extends SceneTree
+# NÃO USAR: os carros agora vêm de ferramentas/converte_modelos.gd. Fica só para voltar aos antigos.
 # Carros CC0 do mod (sf.json, extra.modelos) -> objetos/carros/N.res, com o centro embaixo, no chão.
 const FONTE := "/home/amintas/Projetos/Jogos/feelfpv/sf/out/"
 const QUAIS := [0, 1, 2, 3, 5, 8, 10, 14]

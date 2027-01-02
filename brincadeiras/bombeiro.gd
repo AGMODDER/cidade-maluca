@@ -1,18 +1,38 @@
 class_name Bombeiro
 extends Brincadeira
-# Fogueiras de brinquedo. Apontou, a água sai sozinha: o fogo vira vapor, flor gigante ou espuma.
+# Fogueiras de brinquedo. Segurou o botão de tiro, sai água: o fogo vira vapor, flor gigante ou espuma.
 
 const QUANTAS := 6
 const AGUA := 7  # gotas para apagar
 const ACENDE := 14.0
+const TORRE := Vector3(32, 0, 5.2)
+const CARONA := 8.0
 
 var apagou := 0
 var viraram := {}
 var fogos: Array[Alvo] = []
+var salvou := 0
 var _tempo := 0.0
+var _gato: MeshInstance3D
+var _carona := 0.0  # segundos que o gato ainda passeia em cima do veículo
+var _pulando := false
+var _sirene: MeshInstance3D
+var _calada := 0.0
 
 
 func monta() -> void:
+	# casinha alta com um gato preso no telhado
+	var t := Forma.new().caixa(Color("ffd24a"), TORRE + Vector3(0, 2.2, 0), Vector3(3.4, 4.4, 3.0)).caixa(Color("e5322d"), TORRE + Vector3(0, 4.6, 0), Vector3(4.0, 0.5, 3.6))
+	for x in [-0.8, 0.8]:
+		t.caixa(Color("2fb5ff"), TORRE + Vector3(x, 2.8, -1.52), Vector3(0.9, 1.1, 0.1))
+	t.caixa(Color("8a5a3c"), TORRE + Vector3(0, 0.9, -1.52), Vector3(1.0, 1.8, 0.12))
+	desenha(t.malha())
+	_gato = desenha(Surpresas.bicho("gato"))
+	_gato.top_level = true
+	_sirene = desenha(Fabrica.malha("sirene", func():
+		return Forma.new().caixa(Color("1d2b45"), Vector3(0, 0, 0), Vector3(1.1, 0.12, 0.5)).bola(Color("ff3b3b"), Vector3(-0.3, 0.16, 0), Vector3(0.45, 0.4, 0.45)).bola(Color("2f7bff"), Vector3(0.3, 0.16, 0), Vector3(0.45, 0.4, 0.45)).malha()))
+	_sirene.top_level = true
+	_sirene.visible = false
 	for i in QUANTAS:
 		var a := Alvo.new()
 		a.agua = true
@@ -66,8 +86,21 @@ func _peca(pai: Node3D, nome: String) -> MeshInstance3D:
 
 
 func _physics_process(delta: float) -> void:
+	if _construida:
+		_leva_gato(delta)
 	if not acordada():
+		if _sirene:
+			_sirene.visible = false
 		return
+	# perto do fogo, qualquer veículo vira carro de bombeiro
+	_calada = maxf(_calada - delta, 0.0)
+	_sirene.visible = onde().length() < 62.0 and alvo.get_node("Corpo").visible and not alvo.voando_longe
+	if _sirene.visible:
+		_sirene.global_position = alvo.global_position + alvo.global_basis.y * 1.15 * alvo.tamanho
+		_sirene.rotation.y = alvo.global_rotation.y
+		if _calada <= 0.0 and fogos.any(func(f): return f.vivo):
+			_calada = 25.0
+			Som.toca("sirene", alvo.global_position, -3.0, 1.0)
 	_tempo += delta
 	var p := onde()
 	for i in fogos.size():
@@ -113,10 +146,52 @@ func _molhou(_nome: String, a: Alvo, i: int) -> void:
 		m.visible = true
 		m.scale = Vector3.ONE * 0.05
 		create_tween().tween_property(m, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if apagou % 3 == 0:
+		_salva()
 	if fogos.all(func(f): return not f.vivo):
 		Som.toca("palmas", global_position, 4.0)
 		Efeitos.agua(global_position + Vector3.UP * 4, 180, 18.0)
 		Efeitos.confete(global_position + Vector3.UP * 6, 120, 15.0)
+
+
+## Três fogueiras apagadas: o gato pula do telhado para o veículo e passeia um pouco.
+func _salva() -> void:
+	if _carona > 0.0 or _pulando:
+		return
+	_pulando = true
+	salvou += 1
+	var de := _gato.global_position
+	Som.toca("miau", de, 5.0)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_method(func(k: float): _gato.global_position = de.lerp(_em_cima(), k) + Vector3.UP * sin(k * PI) * 7.0, 0.0, 1.0, 1.1)
+	t.tween_callback(func():
+		_pulando = false
+		_carona = CARONA
+		Som.toca("miau", _gato.global_position, 4.0)
+		Som.toca("palmas", _gato.global_position, 2.0)
+		Efeitos.confete(_gato.global_position + Vector3.UP, 90, 13.0))
+
+
+func _em_cima() -> Vector3:
+	return alvo.global_position + alvo.global_basis.y * 1.2 * alvo.tamanho
+
+
+func _leva_gato(delta: float) -> void:
+	if _pulando or alvo == null:
+		return
+	if _carona > 0.0:
+		_carona -= delta
+		_gato.scale = Vector3.ONE * 0.55  # menor, para não tapar a rua
+		_gato.global_position = _em_cima() + Vector3.UP * 0.15 * absf(sin(_carona * 6.0))
+		_gato.rotation.y = alvo.global_rotation.y
+		if _carona <= 0.0:
+			Efeitos.estrelas(_gato.global_position, 20)
+			Som.toca("miau", _gato.global_position, 2.0)
+		return
+	# no telhado, olhando para ele
+	_gato.scale = Vector3.ONE
+	_gato.global_position = to_global(TORRE + Vector3(0, 4.85, 0))
+	_gato.rotation.y = atan2(_gato.global_position.x - alvo.global_position.x, _gato.global_position.z - alvo.global_position.z)
 
 
 func _acende(a: Alvo) -> void:

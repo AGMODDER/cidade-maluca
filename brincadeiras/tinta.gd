@@ -1,6 +1,6 @@
 class_name Tinta
 extends Brincadeira
-# Poças coloridas. As rodas saem pintando a rua; o drone pinga lá de cima.
+# Parte do lava-rápido: poças coloridas que pintam o veículo inteiro. As rodas saem pintando a rua; o drone pinga lá de cima.
 
 const DURA := 8.0
 const MARCAS := 420  # as mais antigas somem
@@ -28,7 +28,7 @@ func monta() -> void:
 	disco.height = 0.03
 	disco.radial_segments = 10
 	disco.rings = 1
-	disco.material = Forma.tinta()
+	disco.material = Forma.TINTA
 	m.mesh = disco
 	m.instance_count = MARCAS
 	m.visible_instance_count = 0
@@ -42,7 +42,7 @@ func monta() -> void:
 
 
 func _poca(i: int) -> Vector3:
-	return Vector3((i - 2) * 9.0, 0, 2.8 if i % 2 else -2.8)
+	return Vector3(i * 4.8, 0, 2.3 if i % 2 else -2.3)
 
 
 func _physics_process(_delta: float) -> void:
@@ -55,6 +55,7 @@ func _physics_process(_delta: float) -> void:
 			if q.y < 4.5 and Vector2(q.x, q.z).length() < 3.0 and (alvo.tinta != CORES[i] or alvo.tinta_tempo < DURA - 0.6):
 				alvo.tinta = CORES[i]
 				alvo.tinta_tempo = DURA
+				alvo.pinta_de(CORES[i])
 				Som.toca("plop", alvo.global_position, 2.0)
 				Efeitos.fumaca(alvo.global_position + Vector3.DOWN, CORES[i], 2.0)
 	if not _assentada or alvo.tinta_tempo <= 0.0 or alvo.explodido:

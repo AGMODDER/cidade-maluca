@@ -54,26 +54,10 @@ func _process(delta: float) -> void:
 
 func _monta() -> void:
 	_rodas.clear()
-	var v := cores[0]
-	var a := cores[1]
-	var am := cores[2]
-	var e := Color("1d2b45")
-	var b := Color("f7f7f2")
-	var f := Forma.new()
-	f.bola(v, Vector3(0, 0.22, -0.25), Vector3(0.75, 0.75, 1.5)).bola(v, Vector3(0, 0.3, 0.85), Vector3(0.55, 0.45, 1.3))
-	f.caixa(a, Vector3(0, 0.5, 0.45), Vector3(0.5, 0.2, 1.1)).bola(e, Vector3(0, -0.15, 0), Vector3(0.6, 0.6, 1.0))
-	f.caixa(am, Vector3(0, 0.62, 1.35), Vector3(0.9, 0.08, 0.35))
-	for s in [-1.0, 1.0]:
-		f.tubo(e, Vector3(0.24 * s, 0.05, -1.0), 0.06, 0.06, 1.1, Vector3(0.35, 0, 0))
-		f.tubo(am, Vector3(0.3 * s, -0.2, 0.9), 0.1, 0.13, 1.1, Vector3(PI / 2, 0, 0))
-		f.tubo(e, Vector3(0.42 * s, 0.72, -0.75), 0.06, 0.06, 0.55, Vector3(0, 0, PI / 2)).bola(am, Vector3(0.68 * s, 0.72, -0.75), Vector3(0.2, 0.16, 0.16))
-		f.bola(b, Vector3(0.22 * s, 0.48, -0.95), Vector3(0.36, 0.38, 0.28)).bola(e, Vector3(0.22 * s, 0.48, -1.08), Vector3(0.18, 0.21, 0.1))
-	f.bola(am, Vector3(0, 0.36, 1.5), Vector3(0.3, 0.2, 0.14))
 	var casco := MeshInstance3D.new()
-	casco.mesh = f.malha()
+	casco.mesh = Forma.new().molde("moto", cores).malha()
 	$Corpo.add_child(casco)
-	var deitado := Vector3(0, 0, PI / 2)
-	var roda := Forma.new().tubo(e, Vector3.ZERO, 0.5, 0.5, 0.3, deitado).tubo(am, Vector3.ZERO, 0.27, 0.27, 0.33, deitado).caixa(b, Vector3.ZERO, Vector3(0.35, 0.1, 0.45)).malha()
+	var roda := Forma.new().molde("moto_roda", cores).malha()
 	for z in [-1.15, 1.1]:
 		var eixo := Node3D.new()
 		eixo.position = Vector3(0, -0.3, z)

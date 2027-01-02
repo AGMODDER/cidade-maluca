@@ -15,6 +15,7 @@ func _initialize() -> void:
 	d = jogo.get_node("Drone")
 	c = jogo.get_node("Tela/Controles")
 	await process_frame
+	jogo.get_node("Fujao").espera = INF  # só aparece no teste dele
 	jogo.heroi("")  # o tiro sozinho mexeria nos objetos das outras medidas
 	RenderingServer.render_loop_enabled = false  # só desenha nas fotos: muito mais rápido
 	_tamanho()
@@ -43,6 +44,21 @@ func _tamanho() -> void:
 		c.dpi = roundi(a[1] * root.size.y / a[2])
 		c._arruma()
 		ok(absf(c.botoes.subir.size.y / alto - a[3]) < 0.002, "tamanho do botão no " + a[0], c.botoes.subir.size.y / alto)
+		# nenhum botão em cima de outro, com todos os que podem aparecer juntos
+		for quem in ["drone", "carro", "moto"]:
+			c.veiculo = quem
+			c.convite = "CorridaCarro"
+			c.puxando = true
+			c._arruma()
+			var sobre := []
+			for x: String in c.botoes:
+				for y: String in c.botoes:
+					if x < y and c.botoes[x].intersects(c.botoes[y]):
+						sobre.append([x, y])
+			ok(sobre.is_empty(), "botões separados, %s no %s" % [quem, a[0]], sobre)
+		c.veiculo = "drone"
+		c.convite = ""
+		c.puxando = false
 	c.dpi = era
 	c._arruma()
 
@@ -117,6 +133,32 @@ func _voo() -> void:
 	toque(0, Vector2.ZERO, false)
 	await passa(1.2)
 	ok(d.velocity.length() < 0.3, "soltou, para", d.velocity.length())
+	# segurando passa dos 3 s; puxar para trás para
+	await passa(1)
+	toque(1, c.botoes.turbo.get_center(), true)
+	await passa(4.5)
+	ok(d.turbo > 0.0 and d.velocity.length() * 3.6 > 155, "segurando, o foguete continua", d.velocity.length() * 3.6)
+	toque(0, c.centro + Vector2(0, c.raio), true)
+	await passa(0.1)
+	ok(d.turbo <= 0.0, "segurando, puxar para trás para")
+	toque(0, Vector2.ZERO, false)
+	await passa(1.5)
+	ok(d.turbo <= 0.0 and d.velocity.length() < 1.0, "e não acende sozinho com o dedo ainda lá", d.velocity.length())
+	toque(1, Vector2.ZERO, false)
+	await poe(Vector3(-472.7, 60, -180.9), Vector3(-430.8, 60, 132.3))
+	await passa(1)
+	for k in 3:  # tocar de novo não apaga
+		toque(1, c.botoes.turbo.get_center(), true)
+		toque(1, Vector2.ZERO, false)
+		await passa(0.4)
+	ok(d.turbo > 0.0 and c.turbo_ligado, "tocar de novo não para o foguete")
+	await foto("d3_aceso")
+	toque(0, c.centro + Vector2(0, c.raio), true)
+	await passa(0.1)
+	toque(0, Vector2.ZERO, false)
+	ok(d.turbo <= 0.0 and not c.turbo_ligado, "puxar para trás para o foguete")
+	await passa(1)
+	ok(d.velocity.length() < 1.0, "parou mesmo", d.velocity.length())
 
 	await poe(Vector3(-472.7, 150, -180.9), Vector3(-430.8, 150, 132.3))
 	var r0 := d.rotation.y

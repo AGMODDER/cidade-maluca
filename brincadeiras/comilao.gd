@@ -3,10 +3,15 @@ extends Brincadeira
 # Robô gigante de boca aberta. Empurrou a comida, ela voa para a boca; cada uma dá uma cara diferente. Entrou o veículo, ele cospe longe.
 
 const BOCA := Vector3(1.5, 2.4, 0)
+const BALAO := Vector3(1.5, 14.0, 6.6)
 const COMIDAS := ["pizza", "pimenta", "bolo", "pneu", "melancia", "peixe", "bola", "meia"]
 
 var comeu := {}  # comida -> vezes
 var engoliu := 0
+var refeicoes := 0
+var pede := 0  # a comida do balãozinho; qualquer outra também vale
+var acertou := 0
+var _pedido: MeshInstance3D
 var _comidas: Array[Objeto] = []
 var _casa: Array[Transform3D] = []
 var _ocupado := false
@@ -50,6 +55,12 @@ func monta() -> void:
 		_bracos.append(b)
 	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		m.material_overlay = _tinta
+	var balao := Forma.new().bola(Color("fbfbf5"), Vector3.ZERO, Vector3(1.4, 4.6, 5.0))
+	for v in [[Vector3(0, -2.5, -2.4), 0.9], [Vector3(0, -3.3, -3.3), 0.55]]:
+		balao.bola(Color("fbfbf5"), v[0], Vector3.ONE * v[1])
+	desenha(balao.malha(), BALAO)
+	_pedido = desenha(_desenho(COMIDAS[pede]), BALAO + Vector3(1.9, 0, 0))
+	_pedido.scale = Vector3.ONE * 1.9
 	var corpo := StaticBody3D.new()
 	for q in [[Vector3(-3.6, 5, 0), Vector3(0.5, 10, 9)], [Vector3(-0.6, 5, 4.1), Vector3(6.4, 10, 1.6)], [Vector3(-0.6, 5, -4.1), Vector3(6.4, 10, 1.6)], [Vector3(-0.6, 8.2, 0), Vector3(6.4, 5.6, 9)]]:
 		var b := BoxShape3D.new()
@@ -119,6 +130,9 @@ func _physics_process(delta: float) -> void:
 	if not acordada():
 		return
 	_tempo += delta
+	# a pizza é chata: em pé, de frente para a rua
+	_pedido.rotation = Vector3(0, sin(_tempo * 1.5) * 0.4, -1.3 if COMIDAS[pede] == "pizza" else -0.35)
+	_pedido.position.y = BALAO.y + sin(_tempo * 3.0) * 0.15
 	if not _ocupado:
 		# de boca aberta, olhando para ele
 		_topo.position.y = 5.2 + sin(_tempo * 2.0) * 0.25
@@ -155,9 +169,18 @@ func _puxa(o: Objeto, i: int) -> void:
 		o.visible = false
 		var nome: String = o.get_meta("comida")
 		comeu[nome] = comeu.get(nome, 0) + 1
+		refeicoes += 1
 		_mastiga(3)
 		await get_tree().create_timer(1.0, true, true).timeout
 		_cara(nome, o.has_meta("assada"))
+		if nome == COMIDAS[pede]:
+			acertou += 1
+			Som.toca("palmas", to_global(BALAO), 4.0)
+			Som.toca("grito", to_global(BALAO), 2.0)
+			for k in 2:
+				Efeitos.confete(to_global(BALAO + Vector3.DOWN * k * 4), 90, 15.0)
+			pede = (pede + 1 + randi() % (COMIDAS.size() - 1)) % COMIDAS.size()
+			_pedido.mesh = _desenho(COMIDAS[pede])
 		await get_tree().create_timer(2.2, true, true).timeout
 		_normal()
 		_devolve(o, i))
@@ -221,7 +244,7 @@ func _cara(nome: String, assada: bool) -> void:
 				Efeitos.fumaca(boca + global_basis.x * (2.0 + i * 3.0), Color("ff8a1f") if i % 2 else Color("ffd23a"), 5.0)
 		"pneu":
 			_pinta(Color(0.3, 0.3, 0.35, 0.35), 0.35, 0.8)
-			Som.toca("pum", boca, 5.0, 0.6)
+			Som.toca("mola", boca, 3.0, 0.6)
 			Efeitos.fumaca(boca, Color("8f95a3"), 8.0)
 		"melancia":
 			_pinta(Color(0.3, 1, 0.4, 0.2), -0.3, 1.2)

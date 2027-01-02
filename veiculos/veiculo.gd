@@ -27,6 +27,8 @@ var voando_longe := false  # arremessado por um brinquedo; a câmera mostra a ve
 var rodopio := 0.0  # giro só do desenho, para a câmera não girar junto
 var marcas := [0.0]  # de que lado saem as marcas de tinta
 var protegido := 0.0
+var leve := 1.0  # gravidade: na Lua é bem menor
+var sobe_sozinho := 0.0  # m/s que a corrida pede ao drone; os botões de subir e descer mandam mais
 var turbo := 0.0  # segundos que ainda faltam
 var recarga := 0.0
 var tamanho := 1.0
@@ -79,6 +81,7 @@ func _aparece() -> void:
 func pode_andar(delta: float) -> bool:
 	if explodido:
 		turbo = 0.0
+		controles.turbo_ligado = false
 		return false
 	protegido = maxf(protegido - delta, 0.0)
 	tinta_tempo = maxf(tinta_tempo - delta, 0.0)
@@ -103,14 +106,24 @@ func _bom_para_voltar() -> bool:
 
 
 func _cuida_turbo(delta: float) -> void:
-	if controles.pediu_turbo() and turbo <= 0.0 and recarga <= 0.0:
+	var tocou := controles.pediu_turbo()
+	# só puxar para trás para o foguete; tocar de novo não faz nada
+	if turbo > 0.0 and controles.direcao.y < -0.5:
+		turbo = 0.0
+		recarga = TURBO_RECARGA
+		velocity *= Vector3(0.55, 1.0, 0.55)
+		Som.toca("pop", global_position, -2.0)
+		Efeitos.fumaca(global_position, Color.WHITE, 3.0)
+	elif tocou and turbo <= 0.0 and recarga <= 0.0:
 		turbo = TURBO_DURA
 	elif turbo > 0.0:
-		turbo -= delta
+		# segurando o botão ele não acaba; soltou, termina logo
+		turbo = maxf(turbo - delta, 0.3) if controles.segura_turbo() else turbo - delta
 		if turbo <= 0.0:
 			recarga = TURBO_RECARGA
 	elif recarga > 0.0:
 		recarga -= delta
+	controles.turbo_ligado = turbo > 0.0
 	controles.turbo_carga = 0.0 if turbo > 0.0 else 1.0 - maxf(recarga, 0.0) / TURBO_RECARGA
 
 
@@ -324,9 +337,24 @@ func veste(tipo: String) -> void:
 			_espuma = MeshInstance3D.new()
 			_espuma.mesh = f.malha()
 			$Corpo.add_child(_espuma)
+		"lama":
+			var lama := StandardMaterial3D.new()
+			lama.albedo_color = Color(0.42, 0.25, 0.12, 0.8)
+			lama.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_pinta(lama)
 		"gigante": tamanho = 2.1
 		"mini": tamanho = 0.45
 	_aparece()
+
+
+## Só a cor: quem está gigante ou com espuma continua assim.
+func pinta_de(cor: Color) -> void:
+	_fantasia = FANTASIA
+	var capa := StandardMaterial3D.new()
+	capa.albedo_color = Color(cor, 0.78)
+	capa.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	capa.roughness = 0.4
+	_pinta(capa)
 
 
 func tira_fantasia() -> void:
