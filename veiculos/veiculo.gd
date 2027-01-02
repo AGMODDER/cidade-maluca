@@ -14,6 +14,10 @@ const CORES: Array[Color] = [Color("e5322d"), Color("2457c5"), Color("ffc928")]
 # borda do chão da cidade em x e z
 const AREA := Rect2(-1119, -1066, 2282, 1853)
 const FANTASIA := 10.0  # segundos
+const LADO := 0.96  # 55 graus: daqui para fora o dedo escolhe um lado da tela
+const RETO := 0.35  # 20 graus: dedo torto perto da frente ainda vai reto
+const TRAS := 2.4  # 137 graus: daqui em diante é ré
+const GIRO_LADO := 3.0  # radianos por segundo
 
 static var alturas := {}  # teto dos prédios em quadrados de 8 m, de cidade/dados.json
 static var ruas: Array[Vector2] = []  # pontos no meio das ruas, para onde voltar quando não há caminho guardado
@@ -37,6 +41,9 @@ var tinta := Color.WHITE
 var tinta_tempo := 0.0
 var alcance := 1.3  # até onde encosta nas coisas
 var _base := 0.0  # do centro até o chão: gigante cresce para cima
+var _indo_lado := false  # o dedo está para o lado: vira até o rumo dele e segue reto
+var _ref := 0.0  # para onde olhava quando o dedo foi para o lado
+var _dedo := 0.0  # ângulo do dedo naquela hora
 var _rastro: Array[Vector3] = []
 var _passo := 0
 var _encostados := {}  # objeto -> até quando ignorar
@@ -64,10 +71,58 @@ func assume(outro: Veiculo) -> void:
 	tinta_tempo = outro.tinta_tempo
 	protegido = 0.5
 	_rastro = outro._rastro.duplicate()
+	_indo_lado = outro._indo_lado
+	_ref = outro._ref
+	_dedo = outro._dedo
 	_encostados.clear()
 	tira_fantasia()
 	liga(true)
 	_aparece()
+
+
+## Ângulo do dedo: 0 para a frente, positivo para a direita.
+func _angulo() -> float:
+	return atan2(controles.direcao.x, controles.direcao.y)
+
+
+func _para_tras() -> bool:
+	return controles.direcao.length() > 0.5 and absf(_angulo()) > TRAS
+
+
+## Vira o veículo por fora do analógico, sem brigar com o rumo escolhido.
+func gira(quanto: float) -> void:
+	rotation.y += quanto
+	_ref += quanto
+
+
+## Quanto virar agora, de -1 a 1. Dedo quase para a frente faz curva; dedo para o lado leva para aquele lado da tela e
+## segue reto: girando enquanto o dedo ficasse ali, a criança rodava sem sair do lugar.
+func _quer_virar() -> float:
+	var d := controles.direcao
+	var a := _angulo()
+	if d == Vector2.ZERO or absf(a) < LADO:
+		_indo_lado = false
+		return signf(a) * clampf((absf(a) - RETO) / (LADO - RETO), 0.0, 1.0) * 0.67 * d.length()
+	if _para_tras():
+		_indo_lado = false
+		return d.x * absf(d.x)
+	if not _indo_lado or absf(angle_difference(a, _dedo)) > 1.05:
+		_indo_lado = true
+		_ref = rotation.y
+		_dedo = a
+	var sobra := falta_virar()
+	# já passou do rumo porque o dedo voltou um pouco: segue reto, não desvira
+	return clampf(sobra * 1.6, -1.0, 1.0) if sobra * a > 0.0 else 0.0
+
+
+## Radianos até o rumo do dedo, positivo para a direita.
+func falta_virar() -> float:
+	return angle_difference(_ref - _angulo(), rotation.y) if _indo_lado else 0.0
+
+
+## Para virar em pouco espaço: devagar enquanto falta muito.
+func _calma() -> float:
+	return lerpf(1.0, 0.35, clampf(absf(falta_virar()) / 0.9, 0.0, 1.0))
 
 
 func _aparece() -> void:
@@ -80,6 +135,7 @@ func _aparece() -> void:
 ## Chamar no começo de cada passo. Falso enquanto está explodido.
 func pode_andar(delta: float) -> bool:
 	if explodido:
+		_indo_lado = false
 		turbo = 0.0
 		controles.turbo_ligado = false
 		return false
@@ -108,7 +164,7 @@ func _bom_para_voltar() -> bool:
 func _cuida_turbo(delta: float) -> void:
 	var tocou := controles.pediu_turbo()
 	# só puxar para trás para o foguete; tocar de novo não faz nada
-	if turbo > 0.0 and controles.direcao.y < -0.5:
+	if turbo > 0.0 and _para_tras():
 		turbo = 0.0
 		recarga = TURBO_RECARGA
 		velocity *= Vector3(0.55, 1.0, 0.55)
@@ -129,7 +185,7 @@ func _cuida_turbo(delta: float) -> void:
 
 ## Parede chegando: vira sozinho para o lado mais livre. Com o foguete não ajuda, para ele poder explodir quando quiser.
 func _desvia(delta: float) -> void:
-	if turbo > 0.0 or controles.direcao.length() < 0.1 or controles.direcao.y < -0.5:
+	if turbo > 0.0 or controles.direcao.length() < 0.1 or _para_tras():
 		return
 	var frente := -global_basis.z
 	var longe := maxf(velocity.dot(frente), 0.0) * 0.9 + 4.0
@@ -140,7 +196,7 @@ func _desvia(delta: float) -> void:
 		return
 	# o lado que ele já escolheu no analógico pesa mais
 	var lado := _livre_ate(de, frente.rotated(Vector3.UP, 0.7)) - _livre_ate(de, frente.rotated(Vector3.UP, -0.7)) - controles.direcao.x * 30.0
-	rotation.y += (1.0 if lado >= 0.0 else -1.0) * 3.2 * (1.0 - de.distance_to(r.position) / longe) * delta
+	gira((1.0 if lado >= 0.0 else -1.0) * 3.2 * (1.0 - de.distance_to(r.position) / longe) * delta)
 
 
 func _livre_ate(de: Vector3, rumo: Vector3) -> float:
@@ -314,7 +370,7 @@ func _volta_da_borda(delta: float) -> void:
 	if fora == Vector3.ZERO:
 		return
 	var angulo := (-global_basis.z).signed_angle_to(-fora, Vector3.UP)
-	rotation.y += clampf(angulo, -1.0, 1.0) * minf(fora.length() / 20.0, 1.0) * 2.5 * delta
+	gira(clampf(angulo, -1.0, 1.0) * minf(fora.length() / 20.0, 1.0) * 2.5 * delta)
 
 
 # ---- Fantasias do lava-rápido ----

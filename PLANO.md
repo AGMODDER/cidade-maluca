@@ -120,13 +120,15 @@ Um polegar dirige. Nada exige dois dedos ao mesmo tempo. Nada exige gesto na câ
 | Velocidade | 110 km/h | 80 km/h | 95 km/h |
 | Turbo | 160 km/h | 120 km/h | 140 km/h |
 | Analógico para a frente | Anda | Acelera | Acelera |
-| Para os lados | Vira o drone e a câmera | Faz curva | Faz curva e inclina |
+| Para os lados | Vai para aquele lado da tela e segue reto | Igual | Igual, inclinando |
 | Para trás | Ré a 60 km/h | Freia, depois ré | Freia, depois ré |
 | Soltou | Para no ar | Para devagar | Para de pé |
 | Botões próprios | Subir e descer | Buzina | Empinar |
 | O jogo faz sozinho | Altura mínima | Desvira, nivela no salto, sai da parede | Equilíbrio, pouso sobre as rodas, sai da parede |
 
-- No carro e na moto, empurrar só para o lado também anda para a frente, fazendo a curva.
+- Dedo para o lado: o veículo vira até aquele lado da tela, devagar, e segue reto. Antes girava enquanto o dedo ficasse ali e ele rodava 360 sem pegar o que estava ao lado (visto pelo usuário com ele jogando, 02/01/2027).
+- Até 20 graus do topo vai reto; entre 20 e 55 faz curva contínua. A frente estava sensível demais e ele ia de um lado para o outro.
+- Sem ímã e sem piloto automático: quem escolhe a hora da curva é ele (usuário, 02/01/2027).
 - Altura máxima do drone: uns 300 m, acima do prédio mais alto. A câmera se afasta conforme ele sobe.
 - Carro e moto com física de brinquedo feita por nós, não realista. Alta aderência, leve inclinação e quique.
 - Nas bordas do mapa, o veículo freia e volta suave, sem parede.
@@ -317,3 +319,4 @@ Está em `/home/amintas/Projetos/Jogos/feelfpv/pesquisa/`. Ela traz um prompt fi
 - [ ] Visual novo (escolhido pelo usuário em 02/01/2027: opção 6 de `saida/estilos/asfalto.jpg`): aplicado no jogo todo; **falta medir nos aparelhos**. Plástico brilhante e cores vivas em `visual/`; veículos, bichos, pessoas, árvores, nuvens e carros do trânsito feitos no Blender (`ferramentas/modela.py`; refazer tudo com `ferramentas/visual.sh`); rua, calçada de tijolinho e grama pintadas por `ferramentas/pinta_cidade.gd` (com janela, uma vez, depois de `converte_mapa.sh`), que também põe as árvores no chão e tira 262 caixinhas que o mapa deixava no ar; **prédios, tetos e calçada de cimento ficam com a foto de verdade** (pedido do usuário: coloridos ficaram feios); botões e ícones 3D em `tela/`; capa e ícone refeitos, ainda na opção 1. Publicado no GitHub como 1.4. Testes: 25 de 25 em `testa.sh`. Não testado: 60 fps, calor e abertura no tablet e no S23, e com a criança. Versão de antes, para comparar: `saida/antes/cidade-maluca.apk`.
 - [x] Motor que se ouve e toque que já leva (02/01/2027, pedidos do usuário, depois de jogar no S23): o motor do carro e o do drone eram só grave, que o celular não toca; `ferramentas/motores.py` refez os dois e os três ficaram 4 dB mais altos. Tocar num desenho da lista do mapa já põe o veículo na entrada da brincadeira (`leva` em `principal.gd`); a rota com setas era confusa e ficou sem botão (`vai` em `guia.gd`). Teste: `testa_guia.gd` com `PARTE=toque`, os 22 lugares. Não testado: o som no alto-falante do celular e com a criança.
 - [x] Som do drone de verdade (02/01/2027, pedido do usuário: o anterior não parecia drone): gravação de um DJI Mini 3 pairando (`ferramentas/motores.py`), e o tom quase não cai com ele parado (`_corre` em `veiculos/camera.gd`). Não testado: ouvir no celular.
+- [x] **Controle refeito depois de ver ele jogando** (02/01/2027, versão 1.7): dedo para o lado vai para aquele lado e segue reto, e a frente ficou menos sensível (seção 6). Os testes passaram; falta ele experimentar. Ele também não entendia o que fazer nos minigames: decidir com o usuário como mostrar.

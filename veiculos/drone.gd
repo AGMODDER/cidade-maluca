@@ -1,6 +1,6 @@
 class_name Drone
 extends Veiculo
-# Voa com um polegar: frente anda, lados viram (e a câmera vai junto), soltou parou no ar.
+# Voa com um polegar: frente anda, para o lado vai para aquele lado (e a câmera vai junto), soltou parou no ar.
 
 const VELOCIDADE := 110.0 * KMH
 const VELOCIDADE_TURBO := 160.0 * KMH
@@ -28,12 +28,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var d := controles.direcao
 	# ao quadrado: empurrar para a frente meio torto quase não vira
-	virada = move_toward(virada, d.x * absf(d.x), delta * 5.0)
-	rotation.y -= virada * GIRO * delta
+	virada = move_toward(virada, _quer_virar(), delta * 5.0)
+	rotation.y -= virada * (GIRO_LADO if _indo_lado else GIRO) * delta
 	_volta_da_borda(delta)
 
 	var frente := -global_basis.z
 	var alvo := frente * (d.y * (VELOCIDADE if d.y > 0 else RE))
+	if _indo_lado:
+		alvo = frente * VELOCIDADE * d.length() * _calma()
 	if turbo > 0.0:
 		# o turbo leva para a frente mesmo sem o analógico: um dedo só basta
 		alvo = frente * VELOCIDADE_TURBO
@@ -42,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	var para_fora := alvo.dot(fora.normalized()) if fora != Vector3.ZERO else 0.0
 	if para_fora > 0.0:
 		alvo -= fora.normalized() * para_fora * minf(fora.length() / FOLGA * 2.0, 1.0)
-	plano = plano.move_toward(alvo, (ACELERA if alvo.length() > plano.length() else FREIA) * delta)
+	plano = plano.move_toward(alvo, (FREIA * 2.0 if _indo_lado else ACELERA if alvo.length() > plano.length() else FREIA) * delta)
 
 	var sobe := 0.0
 	if controles.subindo:

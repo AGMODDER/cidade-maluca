@@ -32,12 +32,82 @@ func _voo() -> void:
 	var parte := OS.get_environment("PARTE")
 	if parte in ["", "dirige"]:
 		await _dirige()
+	for nome in ["carro", "moto", "drone"]:
+		if parte in ["", "lado_" + nome]:
+			await _para_o_lado(nome)
 	if parte in ["", "preso"]:
 		usa("carro")
 		await _preso()
 	if parte in ["", "brinca"]:
 		usa("carro")
 		await _brinca()
+
+
+## Dedo para o lado: vai para aquele lado da tela e segue reto, sem rodar. Num chão liso no céu, longe de paredes.
+func _para_o_lado(nome: String) -> void:
+	var chao_ := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	f.shape = BoxShape3D.new()
+	f.shape.size = Vector3(700, 2, 700)
+	chao_.add_child(f)
+	jogo.add_child(chao_)
+	var meio := Vector3(0, 250, -100)
+	chao_.global_position = meio
+	usa(nome)
+	# [dedo, ângulo esperado em graus para a direita]
+	for q in [[Vector2(1, 0), 90], [Vector2(-1, 0), -90], [Vector2(0.8, 0.5), 122], [Vector2(-0.95, -0.35), -70]]:
+		for embalo in [false, true]:
+			solta()
+			await poe(meio + Vector3.UP * 3.0, meio + Vector3(0, 3, -50))
+			if embalo:
+				anda(Vector2(0, -1))
+			await passa(1.0)
+			var de := d.global_position
+			var r0 := d.rotation.y
+			# dedo de criança: treme enquanto segura
+			var rodou := 0.0
+			var antes := r0
+			var foi := 0.0
+			var passou := 0.0  # metros que ainda andou para a frente antes de virar
+			for i in 300:
+				anda(q[0].rotated(sin(i * 0.9) * 0.12))
+				await physics_frame
+				rodou += absf(angle_difference(antes, d.rotation.y))
+				antes = d.rotation.y
+				passou = maxf(passou, -(d.global_position - de).z)
+				if i == 90:
+					foi = rad_to_deg(angle_difference(d.rotation.y, r0))
+			var ficou := rad_to_deg(angle_difference(d.rotation.y, r0))
+			var longe := d.global_position - de
+			var para := Vector3.FORWARD.rotated(Vector3.UP, -deg_to_rad(q[1]))
+			ok(absf(angle_difference(deg_to_rad(ficou), deg_to_rad(q[1]))) < 0.3 and absf(foi - q[1]) < 25 and rodou < deg_to_rad(absf(q[1])) + 0.6 and longe.normalized().dot(para) > 0.8 and longe.length() > 40.0,
+				"%s: dedo a %d graus vai para lá e segue reto%s" % [nome, q[1], ", no embalo" if embalo else ""], [ficou, foi, rad_to_deg(rodou), longe.normalized().dot(para), longe.length()])
+			print("PASSOU %s %d %s %.1f m" % [nome, q[1], embalo, passou])
+	# para a frente com o dedo torto e tremendo: segue reto
+	for torto in [0.2, -0.2]:
+		solta()
+		await poe(meio + Vector3.UP * 3.0, meio + Vector3(0, 3, -50))
+		await passa(0.5)
+		var r1 := d.rotation.y
+		for i in 180:
+			anda(Vector2(0, -1).rotated(torto + sin(i * 0.9) * 0.12))
+			await physics_frame
+		ok(absf(angle_difference(r1, d.rotation.y)) < 0.05, nome + ": dedo torto para a frente vai reto", rad_to_deg(angle_difference(r1, d.rotation.y)))
+	# sem levantar o dedo, da direita para a esquerda: volta para o outro lado
+	await poe(meio + Vector3.UP * 3.0, meio + Vector3(0, 3, -50))
+	anda(Vector2(1, 0))
+	await passa(2)
+	var g := d.rotation.y
+	anda(Vector2(-1, 0))
+	await passa(2)
+	ok(absf(angle_difference(g, d.rotation.y) - PI / 2) < 0.3, nome + ": do lado direito para o esquerdo", angle_difference(g, d.rotation.y))
+	solta()
+	await passa(1)
+	anda(Vector2(0, 1))
+	await passa(1.5)
+	ok(d.velocity.dot(-d.global_basis.z) < -5.0, nome + ": para trás ainda é ré", d.velocity.dot(-d.global_basis.z))
+	solta()
+	chao_.queue_free()
 
 
 func _dirige() -> void:

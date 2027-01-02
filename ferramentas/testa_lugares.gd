@@ -235,8 +235,8 @@ func _viva() -> void:
 	await passa(1.6)
 	solta()
 	await poe(Vector3(-472.7, 11.2, -180.9), Vector3(-430, 11.2, -140))
-	anda(Vector2(1, 0))
-	await passa(3)
+	anda(Vector2(0.8, -0.6))  # rodar sem parar é só com o dedo na diagonal
+	await passa(4)
 	solta()
 	ok(p.reagiu.size() >= 2, "ri e fica tonto", p.reagiu.keys())
 	while d.explodido:

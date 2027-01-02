@@ -49,16 +49,18 @@ func _physics_process(delta: float) -> void:
 	var frente := -global_basis.z
 	var plano := Vector3(velocity.x, 0, velocity.z)
 	var v := plano.dot(frente)
-	var re := d.y < -0.5
+	var re := _para_tras()
 
-	virada = move_toward(virada, d.x * absf(d.x), delta * 6.0)
+	virada = move_toward(virada, _quer_virar(), delta * 6.0)
 	var volante := clampf(v / 7.0, -1.0, 1.0) if no_chao else 0.7
-	rotation.y -= virada * giro * volante * delta
+	if _indo_lado:
+		volante = maxf(volante, 0.6)  # sai do lugar já virando
+	rotation.y -= virada * (GIRO_LADO if _indo_lado else giro) * volante * delta
 	_volta_da_borda(delta)
 	frente = -global_basis.z
 
 	# empurrar só para o lado também anda: a força é o tamanho do arrasto
-	var alvo := -RE if re else velocidade * d.length()
+	var alvo := -RE if re else velocidade * d.length() * _calma()
 	var puxa := acelera
 	if turbo > 0.0:
 		alvo = velocidade_turbo

@@ -192,7 +192,7 @@ func _passeia(delta: float) -> void:
 		var frente := global_basis.inverse() * -alvo.global_basis.z
 		var giro := angle_difference(atan2(-frente.x, -frente.z), atan2(p.x, p.z))
 		if absf(giro) > 0.9:
-			alvo.rotation.y += clampf(giro, -1.0, 1.0) * 3.2 * delta
+			alvo.gira(clampf(giro, -1.0, 1.0) * 3.2 * delta)
 		# no meio de um pulo as rodas não seguram: o embalo para fora acaba antes da borda
 		var r := global_basis * Vector3(p.x, 0, p.z) / longe
 		var sobra := alvo.velocity.dot(r) - maxf(LARGO - 2.0 - longe, 0.0) * 2.0
