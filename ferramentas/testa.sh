@@ -9,7 +9,7 @@ leva6() { roda lugares lua lua & roda heroi tiro tiro & roda drone drone & wait;
 leva2() { roda noite noite & roda carro brinca brinca & roda lugares viva viva & roda heroi lugar lugar & wait; }
 leva3() { roda moto moto & roda bum bum & roda carro dirige dirige & roda guia transito transito & wait; }
 leva4() { SO=1 roda guia seta1 seta & SO=2 roda guia seta2 seta & SO=3 roda guia seta3 seta & roda guia placas placas & wait; }
-leva7() { for v in carro moto drone; do SO=$v roda lugares fujao_$v fujao & done; wait; }
+leva7() { roda guia toque toque & for v in carro moto drone; do SO=$v roda lugares fujao_$v fujao & done; wait; }
 leva5() { roda lugares leva leva & SO=pares roda carro preso1 preso & SO=impares roda carro preso2 preso & wait; }
 # todas as janelas juntas não cabem na placa de vídeo
 leva1; leva2; leva3; leva4; leva5; leva6; leva7

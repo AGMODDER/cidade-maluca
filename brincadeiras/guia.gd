@@ -1,6 +1,7 @@
 class_name Guia
 extends Node3D
-# Leva às brincadeiras, sem texto: ele escolhe o desenho na lista e segue a rota do mapa, as setas do chão e a seta verde.
+# Marca as brincadeiras, sem texto. Tocar num desenho da lista já o põe lá (`leva` em principal.gd).
+# A rota no mapa com setas, de vai(), ficou sem botão: o usuário achou confuso para a criança.
 # Cada lugar tem uma placa gigante em cima.
 
 # lugar: [x da entrada, x de onde a graça acontece, desvio em z, altura da placa, precisa atirar]
@@ -143,7 +144,7 @@ func _entrada(nome: String) -> Vector3:
 	return _lugar(nome).to_global(Vector3(LUGARES[nome][0], 0, LUGARES[nome][2]))
 
 
-## Ele escolheu na lista; escolher de novo o mesmo desiste.
+## Marca a rota até o lugar; de novo o mesmo desiste.
 func vai(nome: String) -> void:
 	destino = "" if nome == destino else nome
 	alvo.controles.destino = destino
@@ -284,9 +285,6 @@ func _rumo_em(x: float) -> Vector3:
 
 func _mostra(delta: float) -> void:
 	var c := alvo.controles
-	if c.lugar_pedido:
-		vai(c.lugar_pedido)
-		c.lugar_pedido = ""
 	var correndo := _corrida() != null
 	var eu := alvo.global_position
 	_seta.visible = destino != "" and not correndo and not alvo.explodido and Vector2(rumo().x - eu.x, rumo().z - eu.z).length() > 9.0

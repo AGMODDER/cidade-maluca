@@ -41,6 +41,7 @@ const CORRIDAS := {
 @onready var _brinquedos: Array[Node] = [$Cidade, $Camera, $Herois, $Transito, $Passageiro, $Lugares, $Baloes, $Chuva, $Guia]
 
 var _quadros := PackedFloat32Array()
+var _levando := false
 
 
 func _ready() -> void:
@@ -175,9 +176,48 @@ func _physics_process(_delta: float) -> void:
 		heroi(c.heroi_pedido)
 		c.heroi_pedido = null
 	# explodido, ele espera voltar; o toque não se perde
+	if _levando:
+		return
+	if c.lugar_pedido and c.pode_trocar and not atual.explodido:
+		leva(c.lugar_pedido)
+		c.lugar_pedido = ""
+		return
 	if c.pedido != "" and c.pode_trocar and not atual.explodido:
 		troca(c.pedido)
 		c.pedido = ""
+
+
+## Tocou na lista: já está na entrada da brincadeira, parado e de frente para ela.
+func leva(nome: String) -> void:
+	_levando = true
+	var v := atual
+	var l: Array = Guia.LUGARES[nome]
+	var b: Node3D = get_node(nome)
+	# no futebol a entrada é atrás do gol: começa já no campo
+	var p := b.to_global(Vector3(-7.0 if nome == "Futebol" else l[0], 0, l[2]))
+	$Guia._termina()
+	Efeitos.estrelas(v.global_position, 14)
+	v.velocity = Vector3.ZERO
+	v.turbo = 0.0
+	v._rastro.clear()  # se explodir, não volta para o bairro de antes
+	v.set_physics_process(false)
+	var alto := 3.0 if v is Drone else 1.2
+	v.look_at_from_position(p + Vector3.UP * alto, b.to_global(Vector3(l[1], 0, l[2])) + Vector3.UP * alto)
+	$Camera.encaixa()
+	# parado até o chão de lá existir
+	while not $Cidade.pronta(40.0):
+		await get_tree().physics_frame
+	await get_tree().physics_frame
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4.0, p + Vector3.DOWN * 20.0, 1))
+	if r:
+		# a corrida do drone começa no alto
+		v.global_position.y = r.position.y + alto if not v is Drone else maxf(p.y, r.position.y + alto)
+	$Camera.encaixa()
+	v.set_physics_process(true)
+	v._aparece()
+	Som.toca("graca", v.global_position, 1.0)
+	Efeitos.estrelas(v.global_position, 30)
+	_levando = false
 
 
 func heroi(nome: String) -> void:

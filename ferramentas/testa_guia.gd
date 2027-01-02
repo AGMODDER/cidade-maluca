@@ -7,6 +7,7 @@ func _voo() -> void:
 	match OS.get_environment("PARTE"):
 		"transito": await _transito()
 		"seta": await _segue_seta()
+		"toque": await _toque_leva()
 		_:
 			await _seta_do_drone()
 			await _marca_some()
@@ -77,7 +78,69 @@ func _transito() -> void:
 	ok(dentro.is_empty(), "nenhum por dentro de parede, rampa ou brinquedo", dentro)
 
 
-## Escolhe na lista com o dedo e dirige só olhando a seta: tem de chegar.
+## Tocou no desenho, já está lá: solto, no chão, de frente, fora de parede; e a corrida já convida.
+func _toque_leva() -> void:
+	var g: Guia = jogo.get_node("Guia")
+	var i := 0
+	for nome: String in Guia.LUGARES:
+		usa(["carro", "moto", "drone"][i % 3])
+		i += 1
+		while d.explodido or not c.pode_trocar or not c.botoes.has("lista"):
+			await passa(0.1)
+		aperta("lista")
+		await passa(0.1)
+		aperta("l_" + nome)
+		var t := Engine.get_physics_frames()
+		await physics_frame
+		await physics_frame
+		while jogo._levando:
+			await physics_frame
+		t = Engine.get_physics_frames() - t
+		await passa(0.8)
+		d = jogo.atual
+		var e := g._entrada(nome)
+		var longe := Vector2(d.global_position.x - e.x, d.global_position.z - e.z).length()
+		var b := g._lugar(nome)
+		var l: Array = Guia.LUGARES[nome]
+		var frente := (-d.global_basis.z).dot((b.to_global(Vector3(l[1], 0, l[2])) - e).normalized())
+		ok(longe < 8.0 and absf(d.global_position.y - (10.0 if nome == "CorridaDrone" and c.veiculo != "drone" else e.y)) < 5.0 and frente > 0.7 and not d.explodido and not c.lista, "já está em %s, de %s" % [nome, c.veiculo], [longe, d.global_position.y - e.y, frente, t])
+		if b is Corrida:
+			ok(c.convite == nome, nome + ": o botão de correr aparece")
+		if i % 4 == 1 or nome in ["CorridaDrone", "CorridaCarro", "Lua"]:
+			await foto("g7_" + nome)
+	# a corrida do drone, de drone, começa na altura do arco
+	usa("drone")
+	jogo.leva("CorridaDrone")
+	while jogo._levando:
+		await physics_frame
+	await passa(0.5)
+	ok(absf(jogo.atual.global_position.y - g._entrada("CorridaDrone").y) < 3.0, "de drone, chega na altura do arco", jogo.atual.global_position.y)
+	# no meio da Lua, tocar na lista tira de lá e a gravidade volta
+	var lua: Lua = jogo.get_node("Lua")
+	usa("carro")
+	d = jogo.atual
+	await poe(lua.to_global(Lua.CHAO + Vector3(0, 1.5, 10)), lua.to_global(Lua.CHAO))
+	lua.na_lua = true
+	await passa(0.3)
+	ok(d.leve < 1.0, "está leve na Lua")
+	jogo.leva("Boliche")
+	while jogo._levando:
+		await physics_frame
+	await passa(0.5)
+	ok(not lua.na_lua and d.leve == 1.0 and d.global_position.distance_to(g._entrada("Boliche")) < 8.0, "saiu da Lua pela lista", d.leve)
+	# quem explode depois não volta para o bairro de antes
+	usa("carro")
+	jogo.leva("Futebol")
+	while jogo._levando:
+		await physics_frame
+	var perto := d.global_position
+	d.explode()
+	while d.explodido:
+		await passa(0.1)
+	ok(d.global_position.distance_to(perto) < 80.0, "explodiu e voltou por ali", d.global_position.distance_to(perto))
+
+
+## Marca a rota e dirige só olhando a seta: tem de chegar.
 func _segue_seta() -> void:
 	var g: Guia = jogo.get_node("Guia")
 	ok(g.destino == "" and not g._seta.visible, "começa sem destino")
@@ -112,9 +175,7 @@ func _segue_seta() -> void:
 			if melhor == Vector2.INF or absf(p.distance_to(Vector2(e.x, e.z)) - 250.0) < absf(melhor.distance_to(Vector2(e.x, e.z)) - 250.0):
 				melhor = p
 		await poe(Vector3(melhor.x, 11.4, melhor.y), Vector3(e.x, 11.4, e.z))
-		aperta("lista")
-		await passa(0.1)
-		aperta("l_" + nome)
+		g.vai(nome)
 		await passa(0.7)
 		ok(g.destino == nome and g.rota().size() > 1, "escolheu " + nome)
 		var chegou := await _vai(g, nome)
