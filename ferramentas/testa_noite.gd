@@ -36,6 +36,7 @@ func _voo() -> void:
 	var cam: CameraSegue = jogo.get_node("Camera")
 	usa("carro")
 	await poe(Vector3(-472.7, 11.2, -180.9), Vector3(-628, 11.2, -124))
+	await passa(1.0)  # o tom ainda vinha do drone
 	var tom := cam._motor.pitch_scale
 	anda(Vector2(0, -1))
 	await passa(1.5)

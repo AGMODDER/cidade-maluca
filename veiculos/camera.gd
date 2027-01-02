@@ -104,7 +104,9 @@ func _corre(delta: float) -> void:
 		_motor.stream = _motores[tipo]
 		_motor.play()
 	var giro := clampf(Vector2(alvo.velocity.x, alvo.velocity.z).length() / 40.0, 0.0, 1.1)
-	_motor.pitch_scale = lerpf(_motor.pitch_scale, 0.6 + giro * 0.9, 1.0 - exp(-6.0 * delta))
+	# hélice lenta demais não parece drone
+	var tom := 0.9 + giro * 0.45 if tipo == "drone" else 0.6 + giro * 0.9
+	_motor.pitch_scale = lerpf(_motor.pitch_scale, tom, 1.0 - exp(-6.0 * delta))
 	_motor.volume_db = lerpf(_motor.volume_db, -60.0 if alvo.explodido else -21.0 + giro * 7.0, 1.0 - exp(-8.0 * delta))
 	_riscos.visible = pressa > 0.08 and alvo.velocity.length() > 8.0
 	if not _riscos.visible:

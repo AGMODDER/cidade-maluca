@@ -20,7 +20,7 @@
 | Som `palmas1` | "Applause in a large hall or church", de eXpl0it3r, opengameart.org/content/applause-in-a-large-hall-or-church | CC0 | `sons/` |
 | Motor do carro (`motor_carro`, refeito por `ferramentas/motores.py`) | "Racing car engine sound loops", de domasx2, opengameart.org/content/racing-car-engine-sound-loops | CC0 | `sons/` |
 | Motor da moto (`motor_moto`) | "Motor sound effect", de EZduzziteh, opengameart.org/content/motor-sound-effect | CC0 | `sons/` |
-| Hélices do drone (`motor_drone`, refeito por `ferramentas/motores.py`) | "Sound effect: large fan loop", de Kresiek The Furry, opengameart.org/content/sound-effect-large-fan-loop | CC0 | `sons/` |
+| Hélices do drone (`motor_drone`, tratado por `ferramentas/motores.py`) | "Dji Mini 3 Idle, Takeoff, Hover, Landing Sound", de DrinkingPeter, freesound.org/s/706891 | CC0 | `sons/` |
 | Grilos da noite (`grilos`) | "Crickets ambient noise (loopable)", de Wolfgang_, opengameart.org/content/crickets-ambient-noise-loopable | CC0 | `sons/` |
 | Fonte do título da capa | Lilita One, de Juan Montoreano, github.com/google/fonts | OFL 1.1 (texto em `capa/LilitaOne-OFL.txt`) | só na imagem da capa |
 | Desenhos dos heróis | `fx/out/loja.png` do mod, feitos por `fx/loja.py` | próprio, mas os personagens são da Marvel e da DC: **não publicar** | `herois/icones.png` |
